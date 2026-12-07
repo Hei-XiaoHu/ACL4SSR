@@ -1,12 +1,12 @@
-# 每周规则报告（2026-11-30 10:21 北京时间）
+# 每周规则报告（2026-12-07 10:11 北京时间）
 
-**本周需要关注：** 旧 ACL4SSR 未审阅差异 9 条；geosite:category-ai-!cn +1 -0；geosite:anthropic 待固定 2 条
+**本周需要关注：** 旧 ACL4SSR 未审阅差异 9 条；geosite:category-ai-!cn +8 -0（⚠️ 2）；geosite:anthropic 待固定 2 条
 
 ## 关注的上游集合（相比上周）
 
 - `geosite:category-game-platforms-download`：无变化（491 条）
-- `geosite:category-ai-!cn`：新增 1、删除 0（现 219 条，预期去向 🤖 AI）
-  - 新增：`+.gemma.ai`
+- `geosite:category-ai-!cn`：新增 8、删除 0（现 227 条，预期去向 🤖 AI）
+  - 新增：`+.ai.meta.com`, `+.aidemos.meta.com`, `+.llama.com`, `+.openaimerge.com`, `+.searchgpt.com`, `+.vibes.ai`, `o207216.ingest.sentry.io`（⚠️ 实际 → telemetry / 🛑 广告）, `o207216.ingest.us.sentry.io`（⚠️ 实际 → telemetry / 🛑 广告）
 
 新增条目已自动进入对应集合。⚠️ 表示实际去向与该集合不同：新增的被排在前面的集合截走（如遥测被 🛑 拦截属预期），删除的已不再命中原去向。
 删除的主机若仍在使用，加进对应的 `rules/*.txt`（下载主机加进 `rules/direct.txt`）。
