@@ -20,6 +20,8 @@ download.dm.origin.com
 # GOG Galaxy 下载 CDN（上游只收录 gog-cdn-fastly 等少数主机）
 cdn.gog.com
 cdn-hw.gog.com
+# NVIDIA 驱动下载（中国站主机；nvidia.com 在 geolocation-!cn 里，默认走代理）。2026-12-09 实测直连可达
+cn.download.nvidia.com
 # 群晖 NAS：DDNS 域名指向家里的 IP，走代理会“出国再绕回国内”；QuickConnect 中继与官网一并直连
 +.synology.com
 +.synology.me

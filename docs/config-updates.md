@@ -2,6 +2,13 @@
 
 对应 [初始审计](mihomo-stash-audit.md) 的修改前快照。配置已按 Claude → 其他分类 → DNS/非规则配置 → 整体校验的顺序复核。
 
+## 2026-12-09 每周报告（issue #6）与 geoip:cn 上游换源（issue #7）
+
+- **构建失败（issue #7，12-06 / 12-07 / 12-08 同一原因）**：`rules.yml` 的骤减保护拦住 `geoip:cn` 9735 → 5402。核对：新的 `cn.yaml` 与 Loyalsoldier `release/text/cn.txt` 完全一致，与 `gaoyifan/china-operator-ip` 的 `china.txt` 覆盖几乎相同（双向差异各 3 / 5 个网段，合计都在 1536 个地址以内），即 MetaCubeX 改用了运营商衍生的 CN 网段表；被去掉的 3628 个网段随机抽 30 条查 RIPEstat，全部没有 BGP 宣告（旧 GeoIP 库里残留的未使用分配），常用国内地址（114.114.114.114、223.5.5.5、202.196.64.1 等）仍命中。判定为上游正常换源/精简，手动运行「构建并发布规则集」并勾选 `skip_shrink_check` 发布，不改阈值。
+- **本地固定清单（pin）支持集合列表**：`geosite:anthropic` 新增的两条主机 `http-intake.logs.us5.datadoghq.com`、`o1158394.ingest.us.sentry.io` 在 v2fly 标为 `@telemetry`，按既定设计由 `telemetry` 拦截，且 `rules/telemetry.txt` 已固定（前者逐条，后者由 `+.ingest.us.sentry.io` 覆盖）。因此 `pin` 的值改为集合列表 `{geosite:anthropic: [ai, telemetry]}`，任一集合覆盖即算已固定；`tools/build.py` 的 spec 自检与 `tools/weekly_report.py` 同步支持，`docs/maintenance.md` / `README.md` 更新说明。不进 `rules/ai.txt`：那会被前置的 `telemetry` 整体截走，`tools/check_upstream.py` 会直接判为不发布。
+- **采纳（旧 ACL4SSR 差异）**：`cn.download.nvidia.com`（NVIDIA 中国站驱动下载主机）加进 `rules/direct.txt`。原先它命中 `geosite:geolocation-!cn` 里的 `nvidia.com` 走 🚀 节点选择，旧列表为直连；按“大流量下载 CDN 直连”的设计并实测本机不挂代理直连 Akamai（2.16.153.19）约 10.5 MB/s，经维护者确认采纳。测试：`check_routing.py` 夹具把 `+.nvidia.com` 放进 foreign 验证顺序，`check_rules.py` 关键域名加该主机。
+- **不采纳（记入 `src/legacy-review.yaml`）**：`+.bbs.sina.com`、`+.dailynews.sina.com`、`+.home.sina.com`、`+.longbridge.cn`、`+.wiki.keso.cn`、`+.play-analytics.com` 由 `geosite:cn` 收录走 🎯 直连（旧列表的节点选择不必要）；`+.appsflyersdk.com`（归因 SDK）与 `+.tbskkinabalu.page.tl`（广告/恶意 DDNS 后缀 `page.tl` 下的具体主机）由广告源拦截，与 crashlytics / umeng 等既有结论一致。
+
 ## 2026-11-07 校园网认证页恢复指定校内 DNS（撤销下一节的 system）
 
 - 按维护者要求：系统 DNS 中的 114.114.114.114 会抢先返回 NXDOMAIN，恢复 `dns_campus`：`portal1`–`portal4.zzu.edu.cn` → `202.196.64.1`（nameserver-policy 与 fake-ip-filter），`src/spec.yaml`、`tools/build.py`、`tools/check_routing.py` 与 71b5545 相同。

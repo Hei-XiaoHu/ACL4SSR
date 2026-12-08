@@ -46,6 +46,7 @@ CASES = [
     ("lvlt.cdn.ea.com", 443, "direct", "🎯 直连"),
     ("origin-a.akamaihd.net", 443, "direct", "🎯 直连"),
     ("cdn.gog.com", 443, "direct", "🎯 直连"),
+    ("cn.download.nvidia.com", 443, "direct", "🎯 直连"),
     ("level3.blizzard.com", 443, "direct", "🎯 直连"),
     ("gs2.ww.prod.dl.playstation.net", 443, "direct", "🎯 直连"),
     ("cmp1-hkg1.steamserver.net", 443, "game-proxy", "🎮 游戏"),

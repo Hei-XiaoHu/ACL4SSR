@@ -89,17 +89,19 @@ def watch_section(baseline: Path, cache: dict, table) -> tuple[list[str], bool, 
 
 
 def pin_section(cache: dict) -> tuple[list[str], list[str]]:
-    """spec pin：上游条目应全部固定在本地文件中，列出尚未固定的。"""
+    """spec pin：上游条目应全部固定在本地文件中（值可为集合名或集合名列表），列出尚未固定的。"""
     lines, summary = ["## 本地固定清单（spec `pin`）", ""], []
-    for src, name in (build.S.get("pin") or {}).items():
-        local = build_rules.DomainMatcher(build.local_rows(name))
-        missing = [e for e in sorted(set(cache[src])) if not local.covers(e)]
+    for src, value in (build.S.get("pin") or {}).items():
+        names = build.pin_targets(value)
+        matchers = [build_rules.DomainMatcher(build.local_rows(n)) for n in names]
+        where = " / ".join(f"`rules/{n}.txt`" for n in names)
+        missing = [e for e in sorted(set(cache[src])) if not any(m.covers(e) for m in matchers)]
         if missing:
             summary.append(f"{src} 待固定 {len(missing)} 条")
-            lines.append(f"- `{src}` → `rules/{name}.txt`：待固定 {len(missing)} 条："
+            lines.append(f"- `{src}` → {where}：待固定 {len(missing)} 条："
                          + ", ".join(f"`{e}`" for e in missing))
         else:
-            lines.append(f"- `{src}` → `rules/{name}.txt`：已全部固定")
+            lines.append(f"- `{src}` → {where}：已全部固定")
     return lines, summary
 
 

@@ -1,6 +1,6 @@
 # Claude 域名、共享服务与遥测分流
 
-核对日期：2026-10-04，2026-10-07 按用户决策更新（Sift / Intercom / auth0 / 博客改走 AI，Datadog 补全各区域）；2026-10-25 同步 v2fly anthropic 新域名、补 sso.claude.com，修正 Statsig 功能开关/上报的划分。依据 Claude 官方网络/桌面版文档、v2fly/MetaCubeX 数据、ARIN RDAP，以及用户提供的 [Net.Coffee 参考页](https://ip.net.coffee/claude/site.html)。参考页是补充线索，不直接作为“全部必须代理/放行”的依据。
+核对日期：2026-10-04，2026-10-07 按用户决策更新（Sift / Intercom / auth0 / 博客改走 AI，Datadog 补全各区域）；2026-10-25 同步 v2fly anthropic 新域名、补 sso.claude.com，修正 Statsig 功能开关/上报的划分；2026-12-09 上游 anthropic 收录的两条遥测主机按设计留在 telemetry（pin 允许 ai + telemetry 两个集合）。依据 Claude 官方网络/桌面版文档、v2fly/MetaCubeX 数据、ARIN RDAP，以及用户提供的 [Net.Coffee 参考页](https://ip.net.coffee/claude/site.html)。参考页是补充线索，不直接作为“全部必须代理/放行”的依据。
 
 ## 最终分类
 
@@ -31,6 +31,8 @@ events.statsigapi.net / prodregistryv2.org / beyondwickedmapping.org / statsig.a
 ```
 
 Datadog 浏览器端点是连字符域名（不是 datadoghq.com 的子域），按 Datadog 官方站点列表逐个列出，覆盖 Anthropic 将来切换区域的情况。这些都是共享接收端，其他应用向相同端点发送的遥测也会被拦（隐私上可接受）。不添加 `DOMAIN-KEYWORD,datadog/sentry/sift`：关键词无归属边界，也无法放进 domain/mrs 集合。
+
+2026-12-09 起上游 `geosite:anthropic`（v2fly data/anthropic）把 `http-intake.logs.us5.datadoghq.com` 与 `o1158394.ingest.us.sentry.io` 标为 `@telemetry` 一并收录。两者已由上面的 `telemetry` 规则拦截（前者逐条、后者由 `+.ingest.us.sentry.io` 覆盖），不再另写进 `ai`：`ai` 排在 `telemetry` 之后，写进去也会被截走并被 `tools/check_upstream.py` 判为不发布。spec `pin` 因此写成 `{geosite:anthropic: [ai, telemetry]}`，任一集合覆盖即算已固定。
 
 非必要的 Claude 子域名仍会接受 AdRules/anti-AD 检查。必要例外只覆盖明确功能端点与专用内容域，不放行整个 `*.anthropic.com`、`*.claude.ai`。
 

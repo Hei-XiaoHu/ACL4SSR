@@ -97,13 +97,16 @@ domains:
   # ProxyGFWlist：🚀 节点选择 → 🍎 苹果（苹果短链，归苹果组）
   "+.appsto.re": ProxyGFWlist
   # ProxyGFWlist：🚀 节点选择 → 🎯 直连（已被 geosite:cn 收录的站点）
+  "+.bbs.sina.com": ProxyGFWlist
   "+.bbs.tuitui.info": ProxyGFWlist
   "+.blog.syx86.cn": ProxyGFWlist
   "+.bx.in.th": ProxyGFWlist
   "+.cnex.org.cn": ProxyGFWlist
+  "+.dailynews.sina.com": ProxyGFWlist
   "+.ddns.ms": ProxyGFWlist
   "+.edmontonchina.cn": ProxyGFWlist
   "+.hasi.wang": ProxyGFWlist
+  "+.home.sina.com": ProxyGFWlist
   "+.hotels.cn": ProxyGFWlist
   "+.ip138.com": ProxyGFWlist
   "+.keso.cn": ProxyGFWlist
@@ -111,12 +114,16 @@ domains:
   "+.lanterncn.cn": ProxyGFWlist
   "+.laod.cn": ProxyGFWlist
   "+.leeao.com.cn": ProxyGFWlist
+  "+.longbridge.cn": ProxyGFWlist
   "+.openwrt.org.cn": ProxyGFWlist
   "+.qixianglu.cn": ProxyGFWlist
   "+.sjum.cn": ProxyGFWlist
   "+.tianyantong.org.cn": ProxyGFWlist
   "+.vanemu.cn": ProxyGFWlist
+  "+.wiki.keso.cn": ProxyGFWlist
   "+.zhuanxing.cn": ProxyGFWlist
+  # ProxyGFWlist：🚀 节点选择 → 🎯 直连（play-analytics 是统计域名，但 geosite:cn 收录，直连可用）
+  "+.play-analytics.com": ProxyGFWlist
   # ProxyGFWlist：🚀 节点选择 → 🛑 广告（广告/成人/恶意 DDNS，广告源拦截）
   "+.adsense.com": ProxyGFWlist
   "+.adultfriendfinder.com": ProxyGFWlist
@@ -124,6 +131,8 @@ domains:
   "+.amplitude.com": ProxyGFWlist
   "+.app.heywire.com": ProxyGFWlist
   "+.appbrain.com": ProxyGFWlist
+  # AppFlyer 归因/SDK 上报，与 crashlytics / umeng 同样按广告拦截
+  "+.appsflyersdk.com": ProxyGFWlist
   "+.bidswitch.net": ProxyGFWlist
   "+.blogcatalog.com": ProxyGFWlist
   "+.bloglines.com": ProxyGFWlist
@@ -151,6 +160,8 @@ domains:
   "+.partycasino.com": ProxyGFWlist
   "+.partypoker.com": ProxyGFWlist
   "+.streamate.com": ProxyGFWlist
+  # page.tl 广告/恶意 DDNS 后缀下的具体主机（与上方的 +.page.tl 同结论）
+  "+.tbskkinabalu.page.tl": ProxyGFWlist
   "+.topsy.com": ProxyGFWlist
   "+.traffichaus.com": ProxyGFWlist
   "+.urchin.com": ProxyGFWlist

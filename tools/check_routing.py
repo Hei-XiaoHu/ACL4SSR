@@ -140,7 +140,7 @@ FIXTURE = {
                "mtalk.google.com"],
     "foreign": [*OVERLAP, "+.wikipedia.org", "+.battle.net", "+.dl.playstation.net", "steampipe.akamaized.net",
                 "+.discord.media", "+.apple.com", "+.microsoft.com", "+.examplegame.com", "+.steamcontent.com",
-                "+.steampowered.com", "+.ea.com", "+.gog.com", "+.intercom.io", "+.sift.com"],
+                "+.steampowered.com", "+.ea.com", "+.gog.com", "+.intercom.io", "+.sift.com", "+.nvidia.com"],
     "cn": ["+.qq.com", "+.cn", "+.shanghaidisneyresort.com", *OVERLAP],
     "cn-ip": ["116.131.56.103/32", "223.5.5.5/32"],
     "quic-exempt": ["+.discord.media", "+.examplegame.com", "+.gstatic.cn"],
@@ -587,6 +587,8 @@ def native_regressions(exe: str):
                 ("tcp", "ssl-lvlt.cdn.ea.com", 443, "direct", "🎯 直连"),
                 ("tcp", "download.dm.origin.com", 443, "direct", "🎯 直连"),
                 ("tcp", "cdn.gog.com", 443, "direct", "🎯 直连"),
+                # NVIDIA 中国站驱动下载主机：上游 geolocation-!cn 里的 nvidia.com 默认走代理，本地固定直连
+                ("tcp", "cn.download.nvidia.com", 443, "direct", "🎯 直连"),
                 ("tcp", "www.ea.com", 443, "games", "🎮 游戏"),
                 # Steam CM 信令走游戏平台，即使上游 games@cn 收录了 steamserver.net
                 ("tcp", "cm1-hkg1.cm.steampowered.com", 27017, "game-proxy", "🎮 游戏"),

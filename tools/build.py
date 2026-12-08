@@ -50,6 +50,11 @@ def enabled(name: str, target: str) -> bool:
     return target in SETS[name].get("clients", TARGETS)
 
 
+def pin_targets(value: str | list[str]) -> list[str]:
+    """spec pin 的值：集合名，或集合名列表（任一集合覆盖即算已固定）。"""
+    return [value] if isinstance(value, str) else list(value)
+
+
 def local_rows(name: str) -> list[str]:
     """rules/<name>.txt：每行一条，# 注释；domain 用 x / +.x，classical 另可 regex: / process:，ip 为 CIDR。"""
     path = RULES_DIR / f"{name}.txt"
@@ -473,11 +478,12 @@ def validate_spec() -> list[str]:
     for src in S["watch"]:
         if src not in all_sources:
             problems.append(f"watch 中的 {src} 不是任何集合的来源")
-    for src, name in (S.get("pin") or {}).items():
+    for src, value in (S.get("pin") or {}).items():
         if not src.startswith("geosite:") and src not in S["upstream"]:
             problems.append(f"pin 中的 {src} 不是 geosite 或已定义的上游")
-        if name not in SETS or set_type(name) != "domain":
-            problems.append(f"pin 的目标 {name} 不是域名集合")
+        for name in pin_targets(value):
+            if name not in SETS or set_type(name) != "domain":
+                problems.append(f"pin 的目标 {name} 不是域名集合")
     for item in S["stash_dns_china"]:
         if item not in SETS:
             problems.append(f"stash_dns_china 引用了不存在的集合: {item}")

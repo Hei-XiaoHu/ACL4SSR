@@ -52,7 +52,7 @@ python3 tools/build_rules.py --conflicts   # 报告集合间的覆盖关系（�
 
 **每周报告**：`.github/workflows/weekly.yml` 每周一北京时间 05:00 运行 `tools/weekly_report.py`，更新 issue“每周规则报告”：
 旧 ACL4SSR 列表中新出现、未审阅的去向差异（`tools/legacy_diff.py`，审阅结论记在 `src/legacy-review.yaml`），
-以及 spec `watch` 中上游集合（游戏下载、AI）相比上周的增删；每条增删都按当日规则算出实际去向，与该集合预期去向不同的标 ⚠️（新增被前面的集合截走、删除后不再直连等）。另列出 spec `pin` 中上游条目尚未固定到本地文件的（目前是 v2fly anthropic → `rules/ai.txt`）。基准与历次报告存于 `report` 分支；只有出现待处理条目时才追加评论并重新打开 issue，处理完回复结论并关闭。
+以及 spec `watch` 中上游集合（游戏下载、AI）相比上周的增删；每条增删都按当日规则算出实际去向，与该集合预期去向不同的标 ⚠️（新增被前面的集合截走、删除后不再直连等）。另列出 spec `pin` 中上游条目尚未固定到本地文件的（目前是 v2fly anthropic → `rules/ai.txt` 与 `rules/telemetry.txt`，任一集合覆盖即算已固定）。基准与历次报告存于 `report` 分支；只有出现待处理条目时才追加评论并重新打开 issue，处理完回复结论并关闭。
 
 Stash 的结论来自官方文档与静态检查，不能用 mihomo 代替 Stash 实机验证。
 
