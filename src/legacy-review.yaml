@@ -27,6 +27,8 @@ domains:
   # Bing：Ⓜ️ 微软 → 🤖 AI（Copilot 归 AI，有意）
   "+.copilot.cloud.microsoft": Bing
   "+.copilot.microsoft.com": Bing
+  # ChinaDomain：🎯 直连 → 🤖 AI（Qwen Chat 国际入口，沿用 category-ai-!cn；国内站 qianwen.com 仍直连）
+  "+.qwen.ai": ChinaDomain
   # ChinaDomain：🎯 直连 → 🚀 节点选择（境外公司官网，走代理可接受）
   "+.alibabacloud.com": ChinaDomain
   "+.images-amazon.com": ChinaDomain

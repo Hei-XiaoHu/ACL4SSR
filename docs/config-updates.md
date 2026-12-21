@@ -2,6 +2,11 @@
 
 对应 [初始审计](mihomo-stash-audit.md) 的修改前快照。配置已按 Claude → 其他分类 → DNS/非规则配置 → 整体校验的顺序复核。
 
+## 2026-12-22 每周报告（issue #6）：保留 Qwen Chat 的 AI 分流
+
+- `+.qwen.ai` 不恢复旧 `ChinaDomain` 的直连，结论记入 `src/legacy-review.yaml`。[Qwen 官方项目](https://github.com/QwenLM/Qwen3) 将 `chat.qwen.ai` 列为 Qwen Chat 入口，[上游讨论](https://github.com/v2fly/domain-list-community/issues/4395) 区分了国际入口和国内站。`+.qwen.ai` 同时在 `category-ai-!cn` 和 `cn`，mihomo 与 Stash 均先命中 `ai` → 🤖 AI；`qianwen.com` 仍命中 `cn` → 🎯 直连。
+- 最新预览中 `category-ai-!cn` 仅新增 `+.kling.ai`，两端已自动走 🤖 AI，无需补本地规则。
+
 ## 2026-12-09 每周报告（issue #6）与 geoip:cn 上游换源（issue #7）
 
 - **构建失败（issue #7，12-06 / 12-07 / 12-08 同一原因）**：`rules.yml` 的骤减保护拦住 `geoip:cn` 9735 → 5402。核对：新的 `cn.yaml` 与 Loyalsoldier `release/text/cn.txt` 完全一致，与 `gaoyifan/china-operator-ip` 的 `china.txt` 覆盖几乎相同（双向差异各 3 / 5 个网段，合计都在 1536 个地址以内），即 MetaCubeX 改用了运营商衍生的 CN 网段表；被去掉的 3628 个网段随机抽 30 条查 RIPEstat，全部没有 BGP 宣告（旧 GeoIP 库里残留的未使用分配），常用国内地址（114.114.114.114、223.5.5.5、202.196.64.1 等）仍命中。判定为上游正常换源/精简，手动运行「构建并发布规则集」并勾选 `skip_shrink_check` 发布，不改阈值。
