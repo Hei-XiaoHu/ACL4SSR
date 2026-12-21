@@ -17,6 +17,7 @@
 +.arena.ai
 +.artificialanalysis.ai
 +.bard.google.com
++.bolt.new
 +.cerebras.ai
 +.chat.com
 +.chatbotclaude.com
@@ -85,6 +86,7 @@
 +.envatousercontent.com
 +.flow.google
 +.flow.google.com
++.g.ai
 +.gateway.ai.cloudflare.com
 +.geller-pa.googleapis.com
 +.gemini.google
@@ -119,6 +121,9 @@
 +.liveperson.net
 +.llama.com
 +.lmstudio.ai
++.lovable.app
++.lovable.dev
++.lovableproject.com
 +.lovart.ai
 +.lpsnmedia.net
 +.magnific.com
@@ -151,6 +156,7 @@
 +.openai.com
 +.openai.com.cdn.cloudflare.net
 +.openai.org
++.openaifoundation.org
 +.openaimerge.com
 +.openart.ai
 +.openclaw.ai
@@ -175,7 +181,10 @@
 +.sora.com
 +.spicywriter.com
 +.stitch.withgoogle.com
++.suno.ai
++.suno.com
 +.syntx.ai
++.tabbit.ai
 +.talkai.info
 +.tapnow.ai
 +.themeforest.net
@@ -183,6 +192,9 @@
 +.tripo3d.ai
 +.turn.livekit.cloud
 +.typesafe.ai
++.undetectable.ai
++.v0.app
++.v0.dev
 +.vibes.ai
 +.windsurf.build
 +.windsurf.com
