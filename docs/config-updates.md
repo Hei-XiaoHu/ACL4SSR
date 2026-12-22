@@ -2,6 +2,11 @@
 
 对应 [初始审计](mihomo-stash-audit.md) 的修改前快照。配置已按 Claude → 其他分类 → DNS/非规则配置 → 整体校验的顺序复核。
 
+## 2026-12-23 补齐常用授时主机的 Fake-IP 例外
+
+- mihomo、Stash 与国外覆写共用同一份排除表。内网和本地登录名从 `dns_system_domains` 合入，删掉源表中 8 条重复项。补充 [Apple 设备授时](https://support.apple.com/zh-cn/101555)、NIST、国内授时与高校主机；按 [v2fly 国内](https://github.com/v2fly/domain-list-community/blob/master/data/category-ntp-cn)和[全球授时清单](https://github.com/v2fly/domain-list-community/blob/master/data/category-ntp)展开阿里云、腾讯、Google 的编号主机，不泛化到 `ntp1.*.com`。只改变 DNS 是否返回真实地址，不指定直连。
+- mihomo 在已有 `Mijia Cloud` 旁补充 `dlg.io.mi.com`，仅跳过嗅探。未改 DNS 上游、分流规则或策略组。两端的 `teredo.ipv6.microsoft.com` 和 `win10.ipv6.microsoft.com` 当前均命中 `ads`，不通过 Fake-IP 例外绕开拦截。
+
 ## 2026-12-22 每周报告（issue #6）：保留 Qwen Chat 的 AI 分流
 
 - `+.qwen.ai` 不恢复旧 `ChinaDomain` 的直连，结论记入 `src/legacy-review.yaml`。[Qwen 官方项目](https://github.com/QwenLM/Qwen3) 将 `chat.qwen.ai` 列为 Qwen Chat 入口，[上游讨论](https://github.com/v2fly/domain-list-community/issues/4395) 区分了国际入口和国内站。`+.qwen.ai` 同时在 `category-ai-!cn` 和 `cn`，mihomo 与 Stash 均先命中 `ai` → 🤖 AI；`qianwen.com` 仍命中 `cn` → 🎯 直连。

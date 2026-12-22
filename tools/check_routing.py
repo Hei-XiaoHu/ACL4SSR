@@ -245,8 +245,16 @@ def assert_outputs():
     assert all(f"#{build.DNS_GROUP}" in s for s in od["nameserver"])
     assert not any("#" in s for s in od["direct-nameserver"] + od["proxy-server-nameserver"])
 
-    for target, dns in (("meta", meta), ("stash", stash)):
-        assert "+.stun.*.*" in dns["fake-ip-filter"], target
+    assert meta["fake-ip-filter"] == stash["fake-ip-filter"] == od["fake-ip-filter"]
+    filters = set(meta["fake-ip-filter"])
+    assert len(filters) == len(meta["fake-ip-filter"])
+    assert set(build.S["dns_system_domains"]) <= filters
+    assert {"+.stun.*.*", "+.ntp.org.cn", "time-ios.apple.com", "time-macos.apple.com",
+            "ntp1.aliyun.com", "ntp7.aliyun.com", "ntp5.tencent.com", "time4.google.com"} <= filters
+    assert not {"ntp1.*.com", "time1.*.com", "ntp8.aliyun.com", "ntp6.tencent.com", "time5.google.com"} & filters
+    assert {"Mijia Cloud", "dlg.io.mi.com"} <= set(build.meta_sniffer()["sniffer"]["skip-domain"])
+
+    for target in build.TARGETS:
         rules = build.rules(target)
         assert all("RULE-SET,unban," not in rule for rule in rules), target
         ad_index = rules.index("RULE-SET,ads,🛑 广告")

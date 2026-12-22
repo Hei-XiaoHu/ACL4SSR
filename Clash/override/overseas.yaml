@@ -47,8 +47,19 @@ dns!:
   - +.msftconnecttest.com
   - +.msftncsi.com
   - time.*.com
+  - time.asia.apple.com
+  - time.euro.apple.com
+  - time-ios.apple.com
+  - time-macos.apple.com
+  - time.nist.gov
+  - time1.cloud.tencent.com
+  - +.time.edu.cn
   - ntp.*.com
   - +.ntp.org
+  - +.ntp.org.cn
+  - ntp.ntsc.ac.cn
+  - ntp.neu.edu.cn
+  - ntp.tuna.tsinghua.edu.cn
   - +.stun.*.*
   - +.stun.*.*.*
   - +.stun.*.*.*.*
@@ -57,6 +68,22 @@ dns!:
   - +.stun.playstation.net
   - xbox.*.*.microsoft.com
   - '*.*.xboxlive.com'
+  - ntp1.aliyun.com
+  - ntp2.aliyun.com
+  - ntp3.aliyun.com
+  - ntp4.aliyun.com
+  - ntp5.aliyun.com
+  - ntp6.aliyun.com
+  - ntp7.aliyun.com
+  - ntp1.tencent.com
+  - ntp2.tencent.com
+  - ntp3.tencent.com
+  - ntp4.tencent.com
+  - ntp5.tencent.com
+  - time1.google.com
+  - time2.google.com
+  - time3.google.com
+  - time4.google.com
   default-nameserver:
   - 1.1.1.1
   - 8.8.8.8

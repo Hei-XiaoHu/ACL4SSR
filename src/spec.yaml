@@ -47,7 +47,7 @@ clients:
         HTTP: {ports: [80, "8080-8880"]}
         TLS: {ports: [443, 8443]}
         QUIC: {ports: [443, 8443]}
-      skip-domain: [+.push.apple.com, Mijia Cloud]
+      skip-domain: [+.push.apple.com, Mijia Cloud, dlg.io.mi.com]
     dns:
       enable: true
       listen: 127.0.0.1:1053
@@ -227,17 +227,27 @@ dns_campus:
       - portal3.zzu.edu.cn
       - portal4.zzu.edu.cn
 
+# 内网、本地登录与校园认证已从 dns_system_domains / dns_campus 自动合入。
 fake_ip_filter:
-  - +.lan
-  - +.local
-  - +.localhost
-  - +.home.arpa
-  - +.internal
+  # Windows 联网检测
   - +.msftconnecttest.com
   - +.msftncsi.com
+  # 授时：Apple 设备专用主机见 https://support.apple.com/zh-cn/101555
   - time.*.com
+  - time.asia.apple.com
+  - time.euro.apple.com
+  - time-ios.apple.com
+  - time-macos.apple.com
+  - time.nist.gov
+  - time1.cloud.tencent.com
+  - +.time.edu.cn
   - ntp.*.com
   - +.ntp.org
+  - +.ntp.org.cn
+  - ntp.ntsc.ac.cn
+  - ntp.neu.edu.cn
+  - ntp.tuna.tsinghua.edu.cn
+  # STUN 与游戏主机联机
   - +.stun.*.*
   - +.stun.*.*.*
   - +.stun.*.*.*.*
@@ -246,9 +256,12 @@ fake_ip_filter:
   - +.stun.playstation.net
   - "xbox.*.*.microsoft.com"
   - "*.*.xboxlive.com"
-  - localhost.ptlogin2.qq.com
-  - localhost.sec.qq.com
-  - localhost.work.weixin.qq.com
+
+# 按 v2fly category-ntp / category-ntp-cn 的实际编号展开，避免 ntp1.*.com 等跨域通配。
+fake_ip_ntp_pools:
+  ntp{}.aliyun.com: 7
+  ntp{}.tencent.com: 5
+  time{}.google.com: 4
 
 # 国外 DoH（经 🛰️ DNS 组发出）与国内 DoH
 dns_remote: [https://1.1.1.1/dns-query, https://8.8.8.8/dns-query]

@@ -212,7 +212,8 @@ def ini_groups() -> list[str]:
 # ---------------------------------------------------------------- 全局与 DNS
 def fake_ip_filter() -> list:
     campus = [domain for item in S["dns_campus"] for domain in item["domains"]]
-    return list(dict.fromkeys([*S["dns_system_domains"], *campus, *S["fake_ip_filter"]]))
+    ntp = [host.format(i) for host, count in S["fake_ip_ntp_pools"].items() for i in range(1, count + 1)]
+    return list(dict.fromkeys([*S["dns_system_domains"], *campus, *S["fake_ip_filter"], *ntp]))
 
 
 def dns_policy(target: str, *, overseas: bool = False) -> dict:
