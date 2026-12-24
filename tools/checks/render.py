@@ -4,7 +4,7 @@
 模拟 Xboard / subconverter / Clash Party 覆写的渲染过程，把节点注入模板后执行 `mihomo -t`，
 并断言节点筛选（排除信息/倍率节点）与空组保活。
 
-用法：python3 tools/check.py [mihomo 可执行文件路径]
+用法：cd tools && python3 -m checks.render [mihomo 可执行文件路径]
       （默认读环境变量 MIHOMO，再默认 PATH 中的 mihomo）
 """
 from __future__ import annotations
@@ -20,8 +20,7 @@ from pathlib import Path
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build  # noqa: E402
+import build
 
 # 节点名样本：真实格式 + 信息/倍率干扰项
 NODES = [
@@ -34,9 +33,9 @@ NODE_GROUPS = [g["name"] for g in build.S["groups"] if "$nodes" in g["proxies"]]
 NO_NODE_GROUPS = [g["name"] for g in build.S["groups"] if "$nodes" not in g["proxies"]]
 
 
-def proxies():
+def proxies(nodes):
     return [{"name": n, "type": "ss", "server": "127.0.0.1", "port": 10000 + i,
-             "cipher": "aes-128-gcm", "password": "x"} for i, n in enumerate(NODES)]
+             "cipher": "aes-128-gcm", "password": "x"} for i, n in enumerate(nodes)]
 
 
 # ---------------------------------------------------------------- Xboard 渲染
@@ -49,31 +48,33 @@ def _pcre(s: str) -> re.Pattern:
     return re.compile(body, re.I if "i" in flags else 0)
 
 
-def xboard_render(tpl: dict) -> dict:
+def xboard_render(tpl: dict, nodes: list[str]) -> dict:
     cfg = copy.deepcopy(tpl)
-    cfg["proxies"] = proxies()
+    cfg["proxies"] = proxies(nodes)
     for g in cfg["proxy-groups"]:
         # 上游先移除 regex，再在末尾追加匹配节点；不是在 regex 原位置插入。
         # 零节点时上游清理循环不执行，不能用“理想渲染”掩盖该限制。
-        if NODES:
-            regex = [p for p in g["proxies"] if _is_regex(p)]
-            literals = [p for p in g["proxies"] if not _is_regex(p)]
-            matched = [n for n in NODES if any(_pcre(p).search(n) for p in regex)] if regex else NODES
-            g["proxies"] = list(dict.fromkeys([*literals, *matched]))
+        if not nodes:
+            continue
+        regex = [_pcre(p) for p in g["proxies"] if _is_regex(p)]
+        literals = [p for p in g["proxies"] if not _is_regex(p)]
+        matched = [n for n in nodes if not regex or any(p.search(n) for p in regex)]
+        g["proxies"] = list(dict.fromkeys([*literals, *matched]))
     cfg["proxy-groups"] = [g for g in cfg["proxy-groups"] if g["proxies"]]
     return cfg
 
 
 # ---------------------------------------------------------------- subconverter 渲染
-def subconverter_render(base: dict, ini: str) -> dict:
+def subconverter_render(base: dict, ini: str, nodes: list[str]) -> dict:
     cfg = copy.deepcopy(base)
-    cfg["proxies"] = proxies()
+    cfg["proxies"] = proxies(nodes)
     groups = []
     for line in ini.splitlines():
+        if line.startswith("ruleset=") and line.endswith(",[]FINAL"):
+            cfg["rules"].append(f"MATCH,{line[8:].split(',')[0]}")
         if not line.startswith("custom_proxy_group="):
             continue
-        parts = line.split("=", 1)[1].split("`")
-        name, typ, rest = parts[0], parts[1], parts[2:]
+        name, typ, *rest = line.split("=", 1)[1].split("`")
         g = {"name": name, "type": typ, "proxies": []}
         if typ == "url-test":
             url, opts = rest[-2], rest[-1].split(",")
@@ -83,12 +84,9 @@ def subconverter_render(base: dict, ini: str) -> dict:
             if item.startswith("[]"):
                 g["proxies"].append(item[2:])
             else:
-                g["proxies"] += [n for n in NODES if re.search(item, n)]
+                g["proxies"].extend(n for n in nodes if re.search(item, n))
         groups.append(g)
     cfg["proxy-groups"] = groups
-    for line in ini.splitlines():
-        if line.startswith("ruleset=") and line.endswith(",[]FINAL"):
-            cfg["rules"].append(f"MATCH,{line[8:].split(',')[0]}")
     return cfg
 
 
@@ -136,19 +134,20 @@ def mihomo_test(exe: str, cfg: dict, label: str, workdir: Path):
 def main():
     exe = (sys.argv[1] if len(sys.argv) > 1 else None) or os.environ.get("MIHOMO") or shutil.which("mihomo")
     if not exe:
-        sys.exit("找不到 mihomo，可执行：python3 tools/check.py /path/to/mihomo")
+        sys.exit("找不到 mihomo，可执行：python3 -m checks.render /path/to/mihomo")
     meta_tpl = yaml.safe_load(build.xboard("meta"))
     stash_tpl = yaml.safe_load(build.xboard("stash"))
     base = yaml.safe_load(build.base("meta"))
     ini = build.ini("meta")
     ov = yaml.safe_load(build.overseas())
 
-    xb = xboard_render(meta_tpl)
+    xb = xboard_render(meta_tpl, NODES)
     assert_groups(xb, "xboard-meta")
-    assert_groups(xboard_render(stash_tpl), "xboard-stash")
-    sub = subconverter_render(base, ini)
+    assert_groups(xboard_render(stash_tpl, NODES), "xboard-stash")
+    sub = subconverter_render(base, ini, NODES)
     assert_groups(sub, "subconverter-meta")
-    assert_groups(subconverter_render(yaml.safe_load(build.base("stash")), build.ini("stash")), "subconverter-stash")
+    stash_base = yaml.safe_load(build.base("stash"))
+    assert_groups(subconverter_render(stash_base, build.ini("stash"), NODES), "subconverter-stash")
     print("✓ 策略组顺序 / 节点筛选")
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -158,24 +157,17 @@ def main():
         mihomo_test(exe, party_override(sub, ov), "subconverter-meta+overseas", tmp)
         mihomo_test(exe, party_override(xb, ov), "xboard-meta+overseas", tmp)
         # 全部为信息/倍率节点：自动选择组只剩 REJECT 保活，不得补 DIRECT。
-        global NODES
-        original_nodes = NODES
-        try:
-            NODES = sorted(JUNK)
-            for renderer, cfg in (
-                ("xboard", xboard_render(meta_tpl)),
-                ("subconverter", subconverter_render(base, ini)),
-            ):
-                groups = {g["name"]: g["proxies"] for g in cfg["proxy-groups"]}
-                assert groups["♻️ 自动选择"] == ["REJECT"], (renderer, groups["♻️ 自动选择"])
-                mihomo_test(exe, cfg, f"{renderer}-all-filtered", tmp)
-            NODES = []
-            zero_sub = subconverter_render(base, ini)
-            mihomo_test(exe, zero_sub, "subconverter-zero-nodes", tmp)
-            assert any(_is_regex(p) for g in xboard_render(meta_tpl)["proxy-groups"] for p in g["proxies"])
-            print("! Xboard 零节点：上游可能残留 regex，需要订阅服务端处理；未声称可直接导入")
-        finally:
-            NODES = original_nodes
+        junk = sorted(JUNK)
+        for renderer, cfg in (
+            ("xboard", xboard_render(meta_tpl, junk)),
+            ("subconverter", subconverter_render(base, ini, junk)),
+        ):
+            groups = {g["name"]: g["proxies"] for g in cfg["proxy-groups"]}
+            assert groups["♻️ 自动选择"] == ["REJECT"], (renderer, groups["♻️ 自动选择"])
+            mihomo_test(exe, cfg, f"{renderer}-all-filtered", tmp)
+        mihomo_test(exe, subconverter_render(base, ini, []), "subconverter-zero-nodes", tmp)
+        assert any(_is_regex(p) for g in xboard_render(meta_tpl, [])["proxy-groups"] for p in g["proxies"])
+        print("! Xboard 零节点：上游可能残留 regex，需要订阅服务端处理；未声称可直接导入")
 
 
 if __name__ == "__main__":

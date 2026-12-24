@@ -98,17 +98,16 @@ def compute(cache: dict[str, list[str]] | None = None, table=None):
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         bodies = dict(zip([n for n, _, _ in LEGACY],
                           pool.map(lambda item: build_rules._download(f"{ACL}/{item[1]}"), LEGACY)))
-    cache = cache if cache is not None else build_rules.fetch_all()
-    table = table or build_rules.route_table(build_rules.collect(cache))
-    legacy = []
+    if table is None:
+        if cache is None:
+            cache = build_rules.fetch_all()
+        table = build_rules.route_table(build_rules.collect(cache))
     stats = {}
+    # 旧版按顺序匹配，同一条目只看首次出现的列表。
+    seen, diffs = set(), []
     for name, _, group in LEGACY:
         rows, other = parse_legacy(bodies[name])
-        legacy.append((name, group, rows))
         stats[name] = {"domains": len(rows), "other": other}
-    # 旧版：按顺序先命中者生效
-    seen, diffs = set(), []
-    for name, group, rows in legacy:
         for kind, host in rows:
             key = (kind, host)
             if key in seen:
@@ -125,14 +124,14 @@ def compute(cache: dict[str, list[str]] | None = None, table=None):
 
 def filter_reviewed(diffs: list[dict]) -> tuple[list[dict], int]:
     lists, domains = load_review()
-    kept, skipped = [], 0
+    kept = []
+    global_changes = set((lists.get("*") or {}).get("changes", []))
     for d in diffs:
-        changes = set((lists.get("*") or {}).get("changes", [])) | set((lists.get(d["list"]) or {}).get("changes", []))
-        if domains.get(d["entry"]) == d["list"] or d["change"] in changes:
-            skipped += 1
+        changes = (lists.get(d["list"]) or {}).get("changes", [])
+        if domains.get(d["entry"]) == d["list"] or d["change"] in global_changes or d["change"] in changes:
             continue
         kept.append(d)
-    return kept, skipped
+    return kept, len(diffs) - len(kept)
 
 
 def markdown(diffs: list[dict], stats: dict, skipped: int) -> str:

@@ -1,0 +1,11 @@
+name: 安装 Python 运行环境
+description: 为校验、规则构建和每周报告安装 Python 与 PyYAML
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+    - name: 安装 PyYAML
+      shell: bash
+      run: python3 -m pip install pyyaml

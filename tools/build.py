@@ -12,6 +12,7 @@ import ipaddress
 import re
 import sys
 from pathlib import Path
+from textwrap import indent
 
 import yaml
 
@@ -28,7 +29,7 @@ REPO = S["repo"]
 RAW_SELF = f"https://raw.githubusercontent.com/{REPO}/master"
 RULES_BASE = f"{CDN}/{REPO}@{S['rules_branch']}"
 RULES_SUBDIR = "mihomo"  # rules 分支内的目录（历史名称；Stash 也下载这里的文件，mrs 两边同格式）
-GENERATED = "本文件由 tools/build.py 从 src/spec.yaml 生成，请勿手改；改规则请改 src/spec.yaml"
+GENERATED = "由 tools/build.py 根据 src/spec.yaml 生成，请勿手改。"
 
 
 DNS_GROUP = S["dns_group"]
@@ -139,8 +140,7 @@ def _leaf(name: str, target: str) -> str:
 
 
 def quic_rule(target: str) -> str:
-    services = [_leaf(n, target) for n in S["quic_reject"]]
-    services += [_leaf(n, target) for n in S["quic_reject_ip"]]
+    services = [_leaf(n, target) for n in S["quic_reject"] + S["quic_reject_ip"]]
     # 正向域名白名单是关键：未知目标和纯 IP 不会因缺少 cn 域名而被拒绝。
     # cn 含“国内 DNS 更优”的国外站；与路由一样，明确的境外归属优先。
     domestic = _logical("AND", _leaf("cn", target), _logical("NOT", _leaf("foreign", target)))
@@ -176,18 +176,13 @@ def rules(target: str) -> list[str]:
 
 
 # ---------------------------------------------------------------- 策略组
-def _members(g: dict) -> list:
-    return [("regex", NODES_RE) if p == "$nodes" else ("name", p) for p in g["proxies"]]
-
-
 def xboard_groups() -> list[dict]:
     """Xboard：/正则/i 为节点筛选；不含正则的组 Xboard 会自动追加全部节点，用 /^$/ 阻止。"""
     out = []
     for g in S["groups"]:
         typ = g.get("type", "select")
-        # REJECT 保活：无匹配节点时自动选择组不被删除
-        proxies = [f"/{v}/i" if kind == "regex" else v for kind, v in _members(g)]
-        if not any(k == "regex" for k, _ in _members(g)):
+        proxies = [f"/{NODES_RE}/i" if p == "$nodes" else p for p in g["proxies"]]
+        if "$nodes" not in g["proxies"]:
             proxies.append("/^$/")  # 不匹配任何节点
         d = {"name": g["name"], "type": typ}
         if typ == "url-test":
@@ -201,7 +196,7 @@ def ini_groups() -> list[str]:
     out = []
     for g in S["groups"]:
         typ = g.get("type", "select")
-        parts = [f"(?i){v}" if k == "regex" else f"[]{v}" for k, v in _members(g)]
+        parts = [f"(?i){NODES_RE}" if p == "$nodes" else f"[]{p}" for p in g["proxies"]]
         line = f"custom_proxy_group={g['name']}`{typ}`" + "`".join(parts)
         if typ == "url-test":
             line += f"`{S['test_url']}`{S['test_interval']},,{g.get('tolerance', 50)}"
@@ -247,18 +242,21 @@ def meta_sniffer() -> dict:
     return {"sniffer": copy.deepcopy(S["clients"]["meta"]["sniffer"])}
 
 
-def meta_dns() -> dict:
-    china = S["dns_china"]
+def meta_dns(*, overseas: bool = False) -> dict:
+    # 国外模式只保留内网策略，节点和直连域名也改用境外解析。
+    source = S["overseas"] if overseas else S
+    remote = source["dns"] if overseas else S["dns_remote"]
+    direct = remote if overseas else S["dns_china"]
     dns = copy.deepcopy(S["clients"]["meta"]["dns"])
     dns.update({
+        "default-nameserver": source["dns_bootstrap"],
+        "nameserver": [f"{u}#{DNS_GROUP}" for u in remote],
+        "proxy-server-nameserver": direct,
+        "direct-nameserver": direct,
+        "nameserver-policy": dns_policy("meta", overseas=overseas),
         "fake-ip-filter": fake_ip_filter(),
-        "default-nameserver": S["dns_bootstrap"],
-        "nameserver": [f"{u}#{DNS_GROUP}" for u in S["dns_remote"]],
-        "proxy-server-nameserver": china,
-        "direct-nameserver": china,
-        "nameserver-policy": dns_policy("meta"),
     })
-    return {"dns": dns}
+    return dns
 
 
 def stash_general() -> dict:
@@ -268,14 +266,14 @@ def stash_general() -> dict:
 def stash_dns() -> dict:
     dns = copy.deepcopy(S["clients"]["stash"]["dns"])
     dns.update({
-        "fake-ip-filter": fake_ip_filter(),
         "default-nameserver": S["dns_bootstrap"],
         "nameserver": S["dns_remote"],
         # 节点域名用国内 DNS 直连解析，不跟随 follow-rule（需 Stash iOS 3.6+）
         "proxy-server-nameserver": S["dns_china"],
         "nameserver-policy": dns_policy("stash"),  # rule-set: 需 3.6+
+        "fake-ip-filter": fake_ip_filter(),
     })
-    return {"dns": dns}
+    return dns
 
 
 # ---------------------------------------------------------------- YAML 输出
@@ -293,8 +291,19 @@ def _dump(obj, flow=False) -> str:
     )
 
 
+def dns_yaml(dns: dict, key: str = "dns") -> str:
+    # 策略的短列表用行内格式，较长的 Fake-IP 例外放在最后。
+    settings = dns.copy()
+    policy = settings.pop("nameserver-policy")
+    filters = settings.pop("fake-ip-filter")
+    body = _dump(settings)
+    body += "\n" + _dump({"nameserver-policy": policy}, flow=True)
+    body += "\n# 以下域名返回真实 IP，不改变分流去向。\n" + _dump({"fake-ip-filter": filters})
+    return f"{key}:\n" + indent(body, "  ")
+
+
 def _comment(lines: list[str], mark="#") -> str:
-    return "".join(f"{mark} {l}".rstrip() + "\n" for l in lines)
+    return "".join(f"{mark} {line}".rstrip() + "\n" for line in lines)
 
 
 def yaml_doc(header: list[str], *sections: tuple[str, str]) -> str:
@@ -311,8 +320,8 @@ def full_config(target: str, *, with_groups: bool, final: bool) -> list[tuple[st
     gen, dns = (meta_general(), meta_dns()) if target == "meta" else (stash_general(), stash_dns())
     sec = [("", _dump(gen))]
     if target == "meta":
-        sec.append(("嗅探：浏览器自带 DoH 或直接按 IP 连接时，从 TLS/QUIC/HTTP 握手中取回域名再分流", _dump(meta_sniffer())))
-    sec.append(("", _dump(dns)))
+        sec.append(("从 HTTP、TLS 或 QUIC 握手识别域名，用于分流。", _dump(meta_sniffer())))
+    sec.append(("", dns_yaml(dns)))
     if with_groups:
         sec.append(("节点由 Xboard 注入", "proxies: []\n"))
         sec.append(("", _dump({"proxy-groups": xboard_groups()})))
@@ -324,40 +333,34 @@ def full_config(target: str, *, with_groups: bool, final: bool) -> list[tuple[st
     return sec
 
 
-HDR_META = [
-    f"规则：本仓库 rules 分支（每日合并本地 rules/*.txt 与 MetaCubeX 等上游）mrs 二进制规则集，匹配快、内存小",
-    "去广告：AdRules + anti-AD 合并去重；默认走代理的境外 UDP443 回落 TCP，默认直连/国内/游戏/下载/未知 IP 保留",
-    "DNS：已知国内走国内 DoH，其余经 🛰️ DNS 查境外 DoH，内网用系统 DNS；DIRECT 出站用国内 direct-nameserver",
-    "安全：allow-lan 关闭，DNS 仅监听 127.0.0.1；find-process-mode always（BT 客户端按进程直连，并在连接列表显示应用名）",
-    f"规则 CDN 为 {CDN}，失效时全局替换为 https://cdn.jsdelivr.net/gh",
-]
-HDR_STASH = [
-    "规则：与 mihomo 完全一致，下载 rules 分支同一批 mrs 规则集（含 AdRules + anti-AD 广告、cn、foreign、cn-ip）；",
-    "  不使用 Stash 原生 GEOSITE/GEOIP；仅 BT 进程直连规则无法在 Stash 上实现",
-    "内存：约 36 万条域名规则，iOS 网络扩展上限 50 MB，实机已确认可加载；隧道无故断开时查 iOS 分析数据里的 JetsamEvent",
-    "DNS：follow-rule + DoH 端点 IP 绑定 🛰️ DNS；内网系统 DNS，cn 与直连集合走国内 DoH，其余境外 DoH；节点域名用 proxy-server-nameserver（国内）",
-    "需 Stash iOS 3.6+ / macOS 4.3+（mrs 规则集、DNS policy 的 rule-set:、proxy-server-nameserver）",
-    f"规则 CDN 为 {CDN}，失效时全局替换为 https://cdn.jsdelivr.net/gh",
-]
-HDR = {"meta": HDR_META, "stash": HDR_STASH}
+HDR = {
+    "meta": [
+        f"境外查询经 {DNS_GROUP}；国内和直连域名用国内 DNS，内网用系统 DNS。",
+        "BT 进程直连依赖进程查找，请勿关闭 find-process-mode。",
+    ],
+    "stash": [
+        "需 Stash iOS 3.6+ 或 macOS 4.3+。与 mihomo 共用规则集，不含 BT 进程规则。",
+        f"境外 DoH 通过 follow-rule 和端点 IP 规则走 {DNS_GROUP}。",
+    ],
+}
 LABEL = {"meta": "mihomo", "stash": "Stash"}
 
 
-def xboard(target: str) -> str:
-    name = {"meta": "custom.clashmeta.yaml", "stash": "custom.stash.yaml"}[target]
-    who = {"meta": "Clash Meta / mihomo（Clash Party、CMFA 等）", "stash": "Stash（iOS / macOS）"}[target]
-    hdr = [f"Xboard 订阅模板 - {who}（{name}）", GENERATED,
-           "策略组内 /正则/i 为 Xboard 侧节点筛选；/^$/ 表示不追加任何节点", *HDR[target]]
-    return yaml_doc(hdr, *full_config(target, with_groups=True, final=True))
-
-
+XBOARD_NAME = {"meta": "custom.clashmeta.yaml", "stash": "custom.stash.yaml"}
 INI_NAME = {"meta": "ACL4SSR_Online_Full_AdblockPlus.ini", "stash": "ACL4SSR_Online_Full_AdblockPlus_Stash.ini"}
 BASE_NAME = {"meta": "dns_enhanced.yml", "stash": "dns_enhanced_stash.yml"}
 
 
+def xboard(target: str) -> str:
+    name = XBOARD_NAME[target]
+    hdr = [f"Xboard · {LABEL[target]} 订阅模板（{name}）", GENERATED,
+           "Xboard 按 /正则/i 筛选节点；/^$/ 表示不追加节点。", *HDR[target]]
+    return yaml_doc(hdr, *full_config(target, with_groups=True, final=True))
+
+
 def base(target: str) -> str:
-    hdr = [f"subconverter 底包（{LABEL[target]}），需配合 {INI_NAME[target]} 使用（依赖其中的策略组）",
-           GENERATED, "MATCH 兜底由 ini 生成，排在本文件 rules 之后", *HDR[target]]
+    hdr = [f"subconverter · {LABEL[target]} 底包", GENERATED,
+           f"配套的 {INI_NAME[target]} 提供策略组和最后的 MATCH 规则。", *HDR[target]]
     return yaml_doc(hdr, *full_config(target, with_groups=False, final=False))
 
 
@@ -365,9 +368,9 @@ def ini(target: str) -> str:
     base_name = BASE_NAME[target]
     lines = [
         "[custom]",
-        f";{GENERATED}",
-        f";acl4SSR规则 - Full_AdblockPlus（{LABEL[target] if target == 'meta' else LABEL[target] + ' / iOS'}）",
-        f";全部分流规则在底包 {base_name} 的 rule-providers 中，本 ini 仅提供策略组与 FINAL 兜底",
+        f"; ACL4SSR · {LABEL[target]} 策略组与 FINAL 兜底",
+        f"; {GENERATED}",
+        f"; 分流规则和 DNS 由底包 {base_name} 提供。",
         "",
         "ruleset=🐟 漏网之鱼,[]FINAL",
         "",
@@ -382,43 +385,22 @@ def ini(target: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def overseas_dns() -> dict:
-    """国外模式：与主配置同一份 DNS，只把国内服务器全部换成境外 DoH/DoT。"""
-    o = S["overseas"]
-    dns = meta_dns()["dns"]
-    dns.update({
-        "default-nameserver": o["dns_bootstrap"],
-        "nameserver": [f"{u}#{DNS_GROUP}" for u in o["dns"]],
-        "proxy-server-nameserver": o["dns"],
-        "direct-nameserver": o["dns"],
-        "nameserver-policy": dns_policy("meta", overseas=True),
-    })
-    return dns
-
-
 def overseas() -> str:
     hdr = [
-        "Clash Party 远程覆写 · 国外模式（仅海外电脑）", GENERATED,
-        "效果：分流规则与策略组完全不变；DNS 中所有国内服务器换成 Cloudflare / Google 的 DoH + DoT",
-        "  主 DNS 仍经 🛰️ DNS 组发出（想更快可在面板把该组切到 DIRECT）；内网仍走 system",
-        "用法：Clash Party → 覆写 → 导入远程链接：",
-        f"  {CDN}/{REPO}@master/Clash/override/overseas.yaml",
-        "  然后在订阅的「编辑信息」里勾选此覆写",
-        "前提：设置里关闭「控制 DNS 设置」，否则软件自身 DNS 设置优先级更高，本文件的 dns! 不生效",
-        "dns! 强制整段替换",
+        "Clash Party · 国外模式（海外电脑）", GENERATED,
+        "关闭「控制 DNS 设置」，在订阅的「编辑信息」中启用此覆写。",
+        "dns! 整段替换 DNS，保留原有分流规则和策略组。",
+        f"主查询经 {DNS_GROUP}，节点和直连域名用 Cloudflare / Google，内网用系统 DNS。",
     ]
-    return yaml_doc(hdr, ("", _dump({"dns!": overseas_dns()})))
+    return yaml_doc(hdr, ("", dns_yaml(meta_dns(overseas=True), "dns!")))
 
 
-OUTPUTS = {
-    "Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini": lambda: ini("meta"),
-    "Clash/config/ACL4SSR_Online_Full_AdblockPlus_Stash.ini": lambda: ini("stash"),
-    "Clash/customBaseConfigs/dns_enhanced.yml": lambda: base("meta"),
-    "Clash/customBaseConfigs/dns_enhanced_stash.yml": lambda: base("stash"),
-    "xboard/custom.clashmeta.yaml": lambda: xboard("meta"),
-    "xboard/custom.stash.yaml": lambda: xboard("stash"),
-    "Clash/override/overseas.yaml": overseas,
-}
+def outputs():
+    for target in TARGETS:
+        yield f"Clash/config/{INI_NAME[target]}", ini(target)
+        yield f"Clash/customBaseConfigs/{BASE_NAME[target]}", base(target)
+        yield f"xboard/{XBOARD_NAME[target]}", xboard(target)
+    yield "Clash/override/overseas.yaml", overseas()
 
 
 def validate_spec() -> list[str]:
@@ -507,9 +489,8 @@ def main() -> int:
         print("src/spec.yaml / rules/ 自检失败：\n" + "\n".join(f"  {x}" for x in problems))
         return 1
     stale = []
-    for rel, fn in OUTPUTS.items():
+    for rel, text in outputs():
         path = ROOT / rel
-        text = fn()
         if not rel.endswith(".ini"):
             yaml.safe_load(text)  # 自检：输出必须是合法 YAML
             if re.search(r"[&*]id\d+", text):
@@ -524,7 +505,10 @@ def main() -> int:
         print("以下文件与 src/spec.yaml 不一致，请运行 python3 tools/build.py 并提交：")
         print("\n".join(f"  {s}" for s in stale))
         return 1
-    print(("已是最新" if not stale else "已生成：\n" + "\n".join(f"  {s}" for s in stale)) if not check else "一致")
+    if stale:
+        print("已生成：\n" + "\n".join(f"  {s}" for s in stale))
+    else:
+        print("一致" if check else "已是最新")
     return 0
 
 

@@ -10,7 +10,7 @@
   mihomo/<集合>.yaml    classical（含正则的 local-direct，按进程名的 bt）
   manifest.json         每个集合的条目数、来源与内容指纹，供下次比较
 失败（退出码 1，不应发布）：spec 自检失败；任一上游下载/解析失败；某集合或某上游条目数比上一版少 30% 以上；
-本地条目被前面去向不同的集合整体截走或 Claude 域名进入 geosite:cn（tools/check_upstream.py）；转换失败。
+本地条目被前面去向不同的集合整体截走或 Claude 域名进入 geosite:cn（tools/checks/upstream.py）；转换失败。
 """
 from __future__ import annotations
 
@@ -47,16 +47,15 @@ def source_url(src: str) -> tuple[str, str | None]:
 
 
 def _download(url: str) -> str:
-    last = None
-    for attempt in range(3):
+    for attempt in range(1, 4):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "ACL4SSR-rules-builder"})
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return resp.read().decode("utf-8", "replace")
         except Exception as exc:  # noqa: BLE001 - 统一重试
-            last = exc
-            time.sleep(2 * (attempt + 1))
-    raise RuntimeError(f"下载失败 {url}: {last}")
+            if attempt == 3:
+                raise RuntimeError(f"下载失败 {url}: {exc}") from exc
+            time.sleep(2 * attempt)
 
 
 def fetch(src: str) -> list[str]:
@@ -93,7 +92,13 @@ def fetch_all(sources: list[str] | None = None) -> dict[str, list[str]]:
 
 # ---------------------------------------------------------------- 合并
 def _host(entry: str) -> str:
-    return entry[2:] if entry.startswith("+.") else entry[1:] if entry.startswith(".") else entry
+    return entry[2:] if entry.startswith("+.") else entry.removeprefix(".")
+
+
+def _parents(host: str):
+    while "." in host:
+        host = host.partition(".")[2]
+        yield host
 
 
 def merge_domains(rows: list[str]) -> list[str]:
@@ -106,9 +111,7 @@ def merge_domains(rows: list[str]) -> list[str]:
             out.append(entry)
             continue
         host = _host(entry)
-        labels = host.split(".")
-        parents = [".".join(labels[i:]) for i in range(1, len(labels))]
-        if any(p in suffixes for p in parents):
+        if any(p in suffixes for p in _parents(host)):
             continue
         if not entry.startswith("+.") and host in suffixes:
             continue
@@ -128,7 +131,7 @@ def collect(cache: dict, target: str = "meta") -> dict[str, list[str]]:
     for name in build.SETS:
         if not build.has_provider(name, target):
             continue
-        rows = list(build.local_rows(name))
+        rows = build.local_rows(name)
         for src in build.sources(name, target):
             rows += cache[src]
         kind = build.set_type(name)
@@ -167,9 +170,7 @@ class DomainMatcher:
                 self.exact.add(e)
 
     def _parent(self, host: str) -> bool:
-        labels = host.split(".")
-        return any(".".join(labels[i:]) in self.suffix or ".".join(labels[i:]) in self.sub
-                   for i in range(1, len(labels)))
+        return any(p in self.suffix or p in self.sub for p in _parents(host))
 
     def match(self, host: str) -> bool:
         if host in self.exact or host in self.suffix or self._parent(host):
@@ -243,8 +244,7 @@ def check_shrink(manifest: dict, previous: dict) -> list[str]:
 
 # ---------------------------------------------------------------- 覆盖关系报告
 def _covered(host: str, exact: set[str], suffixes: set[str]) -> bool:
-    labels = host.split(".")
-    return host in exact or any(".".join(labels[i:]) in suffixes for i in range(len(labels)))
+    return host in exact or host in suffixes or any(p in suffixes for p in _parents(host))
 
 
 def conflicts(cache: dict, target: str = "meta"):
@@ -280,6 +280,8 @@ def main() -> int:
     ap.add_argument("--previous", type=Path)
     ap.add_argument("--conflicts", action="store_true")
     args = ap.parse_args()
+    if not args.conflicts and (not args.out or not args.mihomo):
+        ap.error("需要 --out 与 --mihomo")
 
     problems = build.validate_spec()
     if problems:
@@ -289,9 +291,6 @@ def main() -> int:
     if args.conflicts:
         conflicts(cache)
         return 0
-    if not args.out or not args.mihomo:
-        ap.error("需要 --out 与 --mihomo")
-
     sets = collect(cache)
     manifest = {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -305,8 +304,8 @@ def main() -> int:
             print("条目数异常减少，本次不发布：\n" + "\n".join(problems))
             return 1
     # 与发布内容同一份数据：本地条目被上游截走 / Claude 进入 cn 时不发布，客户端继续用上一版
-    import check_upstream
-    problems, notes = check_upstream.check(cache, sets)
+    from checks import upstream
+    problems, notes = upstream.check(cache, sets)
     if notes:
         print("\n".join(notes))
     if problems:

@@ -3,17 +3,17 @@
 
 用法：
   python3 tools/verify.py                  全部检查（需联网）
-  python3 tools/verify.py --offline        只跑离线检查（spec 自检/生成一致性、内核校验、分流与 DNS 回归）
+  python3 tools/verify.py --offline        只跑前四项，使用本机或缓存内核，不查询版本或下载
   python3 tools/verify.py --mihomo PATH    指定 mihomo；默认依次用环境变量 MIHOMO、PATH 中的 mihomo、
                                            .cache/ 下自动下载的最新正式版（linux/darwin amd64/arm64）
 
 步骤（与 .github/workflows/check.yml、rules.yml 一致）：
   1 build.py --check       spec 自检 + 七份生成文件与 src/spec.yaml 一致
-  2 check.py               Xboard / subconverter / 国外覆写渲染后 mihomo -t
-  3 check_routing.py       本地夹具：分流顺序、QUIC、广告、DNS 泄露
-  4 check_upstream.py      当日上游：Claude 不在 cn、本地条目未被前面的集合截走          （联网）
-  5 build_rules.py         用当日上游试构建规则集，含骤减保护（对比 rules 分支上一版）   （联网）
-  6 check_rules.py         真实规则集关键域名分流                                       （联网）
+  2 overrides.test.js      本地 JavaScript 覆写（Node.js 18+）
+  3 checks.render          Xboard / subconverter / 国外覆写渲染后 mihomo -t
+  4 checks.routing         本地夹具：分流顺序、QUIC、广告、DNS 泄露
+  5 build_rules.py         试构建规则集，同时检查上游冲突和条目骤减（联网）
+  6 checks.rules           用刚构建的规则集验证关键域名分流
 """
 from __future__ import annotations
 
@@ -44,19 +44,27 @@ def _api(url: str) -> dict:
         return json.load(resp)
 
 
-def mihomo_path(given: str | None) -> str:
+def mihomo_path(given: str | None, *, offline: bool) -> str:
     found = given or os.environ.get("MIHOMO") or shutil.which("mihomo")
     if found:
         # 各步骤在 tools/ 下运行，相对路径（如 CI 的 ./mihomo）按调用时的目录解析为绝对路径
-        path = Path(found).resolve() if os.sep in found else Path(shutil.which(found) or found).resolve()
-        if not path.is_file():
-            sys.exit(f"找不到 mihomo：{found}")
+        path = Path(shutil.which(found) or found).resolve()
+        if not path.is_file() or not os.access(path, os.X_OK):
+            sys.exit(f"找不到可执行的 mihomo：{found}")
         return str(path)
     system = {"Linux": "linux", "Darwin": "darwin"}.get(platform.system())
     arch = {"x86_64": "amd64", "amd64": "amd64", "arm64": "arm64", "aarch64": "arm64"}.get(platform.machine().lower())
     if not system or not arch:
         sys.exit(f"无法自动下载 mihomo（{platform.system()} {platform.machine()}），请用 --mihomo 指定")
-    cached = sorted(CACHE.glob(f"mihomo-{system}-{arch}-v*"))
+    cached = sorted(
+        (p for p in CACHE.glob(f"mihomo-{system}-{arch}-v*") if p.is_file() and os.access(p, os.X_OK)),
+        key=lambda p: p.stat().st_mtime,
+    )
+    if offline:
+        if not cached:
+            sys.exit("离线模式未找到本地或缓存的 mihomo，请用 --mihomo 指定可执行文件")
+        print(f"离线使用缓存：{cached[-1].name}")
+        return str(cached[-1])
     try:
         release = _api("https://api.github.com/repos/MetaCubeX/mihomo/releases/latest")
     except Exception as exc:  # noqa: BLE001 - 离线时退回已缓存版本
@@ -109,19 +117,22 @@ def main() -> int:
 
     py = sys.executable
     if step("spec 自检 + 生成文件一致", [py, "build.py", "--check"]):
-        exe = mihomo_path(args.mihomo)
-        step("mihomo -t 渲染校验", [py, "check.py", exe])
-        step("分流 / QUIC / 广告 / DNS 泄露回归", [py, "check_routing.py", exe])
+        if not shutil.which("node"):
+            sys.exit("本地覆写测试需要 Node.js 18 或更高版本")
+        step("JavaScript 本地覆写", ["node", "--test", "checks/overrides.test.js"])
+        exe = mihomo_path(args.mihomo, offline=args.offline)
+        step("mihomo -t 渲染校验", [py, "-m", "checks.render", exe])
+        step("分流 / QUIC / 广告 / DNS 泄露回归", [py, "-m", "checks.routing", exe])
         if not args.offline:
-            step("当日上游核对", [py, "check_upstream.py"])
+            # 上游核对和试构建共用同一份下载数据。
             with tempfile.TemporaryDirectory(prefix="acl4ssr-verify-") as tmp:
                 dist = Path(tmp) / "dist"
                 cmd = [py, "build_rules.py", "--out", str(dist), "--mihomo", exe]
                 prev = previous_manifest(Path(tmp) / "prev.json")
                 if prev:
                     cmd += ["--previous", str(prev)]
-                if step("试构建规则集（含骤减保护）", cmd):
-                    step("真实规则集关键域名", [py, "check_rules.py", "--dist", str(dist), "--mihomo", exe])
+                if step("上游核对 + 试构建规则集（含骤减保护）", cmd):
+                    step("真实规则集关键域名", [py, "-m", "checks.rules", "--dist", str(dist), "--mihomo", exe])
 
     print("\n━━ 汇总")
     for label, ok, sec in results:

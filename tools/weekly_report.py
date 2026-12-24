@@ -47,45 +47,44 @@ def describe(entry: str, table, want: tuple[str, str] | None) -> tuple[str, bool
     return f"`{entry}`（⚠️ 实际 → {where}）", True
 
 
-def watch_section(baseline: Path, cache: dict, table) -> tuple[list[str], bool, list[str]]:
-    lines, changed, summary = ["## 关注的上游集合（相比上周）", ""], False, []
+def watch_section(baseline: Path, cache: dict, table) -> tuple[list[str], list[str]]:
+    lines, summary = ["## 关注的上游集合（相比上周）", ""], []
     baseline.mkdir(parents=True, exist_ok=True)
     for src in build.S["watch"]:
-        current = sorted(set(cache[src]))
-        want = intended(src)
+        current = set(cache[src])
         path = baseline / (src.replace(":", "_").replace("/", "_") + ".txt")
-        if not path.exists():
+        old = set(path.read_text(encoding="utf-8").split()) if path.exists() else None
+        path.write_text("\n".join(sorted(current)) + "\n", encoding="utf-8")
+        if old is None:
             lines.append(f"- `{src}`：首次建立基准（{len(current)} 条）")
-        else:
-            old = set(path.read_text(encoding="utf-8").split())
-            added = [e for e in current if e not in old]
-            removed = sorted(old - set(current))
-            if not added and not removed:
-                lines.append(f"- `{src}`：无变化（{len(current)} 条）")
-            else:
-                changed = True
-                flagged = 0
-                head = f"- `{src}`：新增 {len(added)}、删除 {len(removed)}（现 {len(current)} 条"
-                lines.append(head + (f"，预期去向 {want[1]}）" if want else "）"))
-                for title, items in (("新增", added), ("删除", removed)):
-                    if not items:
-                        continue
-                    shown = []
-                    for entry in items[:MAX_LIST]:
-                        text, off = describe(entry, table, want)
-                        flagged += off
-                        shown.append(text)
-                    more = f" …共 {len(items)} 条" if len(items) > MAX_LIST else ""
-                    lines.append(f"  - {title}：{', '.join(shown)}{more}")
-                summary.append(f"{src} +{len(added)} -{len(removed)}" + (f"（⚠️ {flagged}）" if flagged else ""))
-        path.write_text("\n".join(current) + "\n", encoding="utf-8")
+            continue
+        if current == old:
+            lines.append(f"- `{src}`：无变化（{len(current)} 条）")
+            continue
+
+        added, removed = sorted(current - old), sorted(old - current)
+        want = intended(src)
+        expected = f"，预期去向 {want[1]}" if want else ""
+        lines.append(f"- `{src}`：新增 {len(added)}、删除 {len(removed)}（现 {len(current)} 条{expected}）")
+        flagged = 0
+        for title, items in (("新增", added), ("删除", removed)):
+            if not items:
+                continue
+            shown = []
+            for entry in items[:MAX_LIST]:
+                text, off = describe(entry, table, want)
+                flagged += off
+                shown.append(text)
+            more = f" …共 {len(items)} 条" if len(items) > MAX_LIST else ""
+            lines.append(f"  - {title}：{', '.join(shown)}{more}")
+        summary.append(f"{src} +{len(added)} -{len(removed)}" + (f"（⚠️ {flagged}）" if flagged else ""))
     lines += [
         "",
         "新增条目已自动进入对应集合。⚠️ 表示实际去向与该集合不同：新增的被排在前面的集合截走"
         "（如遥测被 🛑 拦截属预期），删除的已不再命中原去向。",
         "删除的主机若仍在使用，加进对应的 `rules/*.txt`（下载主机加进 `rules/direct.txt`）。",
     ]
-    return lines, changed, summary
+    return lines, summary
 
 
 def pin_section(cache: dict) -> tuple[list[str], list[str]]:
@@ -112,7 +111,7 @@ def report(baseline: Path, now: datetime) -> tuple[list[str], bool, list[str]]:
     table = build_rules.route_table(build_rules.collect(cache))
     diffs, stats = legacy_diff.compute(cache, table)
     kept, skipped = legacy_diff.filter_reviewed(diffs)
-    watch_lines, watch_changed, summary = watch_section(baseline, cache, table)
+    watch_lines, summary = watch_section(baseline, cache, table)
     pin_lines, pin_summary = pin_section(cache)
     summary += pin_summary
     if kept:
@@ -132,7 +131,7 @@ def report(baseline: Path, now: datetime) -> tuple[list[str], bool, list[str]]:
         "处理方式：确需调整的条目加进 `rules/` 下对应文件；有意不同的条目连同理由记入 `src/legacy-review.yaml`，下周不再出现。"
         "完整流程见 `docs/maintenance.md`；处理完由仓库所有者回复结论并关闭，下次有新条目时会自动重新打开。",
     ]
-    return body, bool(kept) or watch_changed or bool(pin_summary), summary
+    return body, bool(summary), summary
 
 
 def main() -> int:

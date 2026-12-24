@@ -10,10 +10,10 @@ on:
       - src/spec.yaml
       - tools/build.py
       - tools/build_rules.py
-      - tools/check_rules.py
-      - tools/check_routing.py
-      - tools/check_upstream.py
+      - tools/checks/*.py
+      - '!tools/checks/render.py'
       - .github/actions/setup-mihomo/**
+      - .github/actions/setup-python/**
       - .github/workflows/rules.yml
   workflow_dispatch:
     inputs:
@@ -39,13 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: 安装依赖
-        run: pip install pyyaml
-
+      - uses: ./.github/actions/setup-python
       - uses: ./.github/actions/setup-mihomo
 
       - name: 读取上一版清单
@@ -64,7 +58,8 @@ jobs:
         run: python3 tools/build_rules.py --out dist --mihomo ./mihomo --previous prev.json
 
       - name: 发布前把关：真实规则集关键域名分流
-        run: cd tools && python3 check_rules.py --dist ../dist --mihomo ../mihomo
+        working-directory: tools
+        run: python3 -m checks.rules --dist ../dist --mihomo ../mihomo
 
       - name: 内容未变则跳过发布
         id: diff
@@ -93,28 +88,26 @@ jobs:
             curl -s -o /dev/null --max-time 20 "https://purge.jsdelivr.net/gh/${{ github.repository }}@rules/$f" || echo "purge 失败: $f"
           done
 
-      - name: 成功后关闭失败通知
-        if: success()
+      - name: 构建失败时通知，恢复后关闭同一 issue
+        if: success() || failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ job.status }}
         run: |
-          if [ "$(gh repo view ${{ github.repository }} --json hasIssuesEnabled -q .hasIssuesEnabled)" != "true" ]; then
-            echo "仓库未开启 Issues，跳过通知（失败仍会显示在 Actions 页面并发邮件）"; exit 0
+          if [ "$(gh repo view "$GITHUB_REPOSITORY" --json hasIssuesEnabled -q .hasIssuesEnabled)" != "true" ]; then
+            echo "仓库未开启 Issues，跳过通知"
+            exit 0
           fi
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           n=$(gh issue list --state open --search "in:title $ISSUE_TITLE" --json number,title \
                 -q "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
-          [ -n "$n" ] && gh issue close "$n" -c "已恢复：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
-
-      - name: 失败时记录到固定 issue（上一版规则保持不变）
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$(gh repo view ${{ github.repository }} --json hasIssuesEnabled -q .hasIssuesEnabled)" != "true" ]; then
-            echo "仓库未开启 Issues，跳过通知（失败仍会显示在 Actions 页面并发邮件）"; exit 0
+          if [ "$RESULT" = success ]; then
+            if [ -n "$n" ]; then gh issue close "$n" -c "已恢复：$run"; fi
+            exit 0
           fi
-          run="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           body="$(date -u +%F) 构建失败，本次未发布，客户端继续使用上一版规则。日志：$run"
-          n=$(gh issue list --state open --search "in:title $ISSUE_TITLE" --json number,title \
-                -q "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
-          if [ -n "$n" ]; then gh issue comment "$n" -b "$body"; else gh issue create -t "$ISSUE_TITLE" -b "$body"; fi
+          if [ -n "$n" ]; then
+            gh issue comment "$n" -b "$body"
+          else
+            gh issue create -t "$ISSUE_TITLE" -b "$body"
+          fi

@@ -1,11 +1,8 @@
-# Xboard 订阅模板 - Clash Meta / mihomo（Clash Party、CMFA 等）（custom.clashmeta.yaml）
-# 本文件由 tools/build.py 从 src/spec.yaml 生成，请勿手改；改规则请改 src/spec.yaml
-# 策略组内 /正则/i 为 Xboard 侧节点筛选；/^$/ 表示不追加任何节点
-# 规则：本仓库 rules 分支（每日合并本地 rules/*.txt 与 MetaCubeX 等上游）mrs 二进制规则集，匹配快、内存小
-# 去广告：AdRules + anti-AD 合并去重；默认走代理的境外 UDP443 回落 TCP，默认直连/国内/游戏/下载/未知 IP 保留
-# DNS：已知国内走国内 DoH，其余经 🛰️ DNS 查境外 DoH，内网用系统 DNS；DIRECT 出站用国内 direct-nameserver
-# 安全：allow-lan 关闭，DNS 仅监听 127.0.0.1；find-process-mode always（BT 客户端按进程直连，并在连接列表显示应用名）
-# 规则 CDN 为 https://fastly.jsdelivr.net/gh，失效时全局替换为 https://cdn.jsdelivr.net/gh
+# Xboard · mihomo 订阅模板（custom.clashmeta.yaml）
+# 由 tools/build.py 根据 src/spec.yaml 生成，请勿手改。
+# Xboard 按 /正则/i 筛选节点；/^$/ 表示不追加节点。
+# 境外查询经 🛰️ DNS；国内和直连域名用国内 DNS，内网用系统 DNS。
+# BT 进程直连依赖进程查找，请勿关闭 find-process-mode。
 
 port: 7890
 socks-port: 7891
@@ -20,7 +17,7 @@ profile:
   store-selected: true
   store-fake-ip: true
 
-# 嗅探：浏览器自带 DoH 或直接按 IP 连接时，从 TLS/QUIC/HTTP 握手中取回域名再分流
+# 从 HTTP、TLS 或 QUIC 握手识别域名，用于分流。
 sniffer:
   enable: true
   force-dns-mapping: true
@@ -57,6 +54,46 @@ dns:
   fake-ip-range: 198.18.0.1/16
   fake-ip-filter-mode: blacklist
   direct-nameserver-follow-policy: true
+  default-nameserver:
+  - 223.5.5.5
+  - 119.29.29.29
+  nameserver:
+  - https://1.1.1.1/dns-query#🛰️ DNS
+  - https://8.8.8.8/dns-query#🛰️ DNS
+  proxy-server-nameserver:
+  - https://223.5.5.5/dns-query
+  - https://doh.pub/dns-query
+  direct-nameserver:
+  - https://223.5.5.5/dns-query
+  - https://doh.pub/dns-query
+
+  nameserver-policy:
+    rule-set:private: [system]
+    +.lan: [system]
+    +.local: [system]
+    +.localdomain: [system]
+    +.localhost: [system]
+    +.home.arpa: [system]
+    +.internal: [system]
+    +.ts.net: [system]
+    +.tplinkwifi.net: [system]
+    +.tendawifi.com: [system]
+    +.router.ctc: [system]
+    asusrouter.com: [system]
+    router.asus.com: [system]
+    routerlogin.com: [system]
+    tplogin.cn: [system]
+    miwifi.com: [system]
+    localhost.ptlogin2.qq.com: [system]
+    localhost.sec.qq.com: [system]
+    localhost.work.weixin.qq.com: [system]
+    portal1.zzu.edu.cn: [202.196.64.1]
+    portal2.zzu.edu.cn: [202.196.64.1]
+    portal3.zzu.edu.cn: [202.196.64.1]
+    portal4.zzu.edu.cn: [202.196.64.1]
+    rule-set:cn: ['https://223.5.5.5/dns-query', 'https://doh.pub/dns-query']
+
+  # 以下域名返回真实 IP，不改变分流去向。
   fake-ip-filter:
   - +.lan
   - +.local
@@ -120,68 +157,6 @@ dns:
   - time2.google.com
   - time3.google.com
   - time4.google.com
-  default-nameserver:
-  - 223.5.5.5
-  - 119.29.29.29
-  nameserver:
-  - https://1.1.1.1/dns-query#🛰️ DNS
-  - https://8.8.8.8/dns-query#🛰️ DNS
-  proxy-server-nameserver:
-  - https://223.5.5.5/dns-query
-  - https://doh.pub/dns-query
-  direct-nameserver:
-  - https://223.5.5.5/dns-query
-  - https://doh.pub/dns-query
-  nameserver-policy:
-    rule-set:private:
-    - system
-    +.lan:
-    - system
-    +.local:
-    - system
-    +.localdomain:
-    - system
-    +.localhost:
-    - system
-    +.home.arpa:
-    - system
-    +.internal:
-    - system
-    +.ts.net:
-    - system
-    +.tplinkwifi.net:
-    - system
-    +.tendawifi.com:
-    - system
-    +.router.ctc:
-    - system
-    asusrouter.com:
-    - system
-    router.asus.com:
-    - system
-    routerlogin.com:
-    - system
-    tplogin.cn:
-    - system
-    miwifi.com:
-    - system
-    localhost.ptlogin2.qq.com:
-    - system
-    localhost.sec.qq.com:
-    - system
-    localhost.work.weixin.qq.com:
-    - system
-    portal1.zzu.edu.cn:
-    - 202.196.64.1
-    portal2.zzu.edu.cn:
-    - 202.196.64.1
-    portal3.zzu.edu.cn:
-    - 202.196.64.1
-    portal4.zzu.edu.cn:
-    - 202.196.64.1
-    rule-set:cn:
-    - https://223.5.5.5/dns-query
-    - https://doh.pub/dns-query
 
 # 节点由 Xboard 注入
 proxies: []

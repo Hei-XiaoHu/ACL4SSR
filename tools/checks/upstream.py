@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """联网核对本地规则与当日上游列表的交互（离线回归无法覆盖的部分）。
 
-用法：python3 tools/check_upstream.py
+用法：cd tools && python3 -m checks.upstream
 发布时 tools/build_rules.py 也会用同一份下载数据调用 check()，不通过则不发布（客户端继续用上一版）。
 
 失败条件：

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """发布前把关：用刚生成的真实规则集 + 生成器产出的完整规则顺序，让 mihomo 实际匹配关键域名。
 
-用法：python3 tools/check_rules.py --dist dist --mihomo /path/to/mihomo
+用法：cd tools && python3 -m checks.rules --dist ../dist --mihomo /path/to/mihomo
 
 所有策略组接到一个不监听的本地端口（拨号立即失败并记录命中规则），DNS 为本地假服务器；不访问业务站点。
 任一关键域名走错集合/策略组即失败，Action 不发布。
@@ -9,20 +9,18 @@
 from __future__ import annotations
 
 import argparse
-import queue
 import shutil
 import socket
 import subprocess
 import sys
 import tempfile
-import threading
-import time
 from pathlib import Path
 
 import yaml
 
 import build
-from check_routing import address, from_port, recv_exact, start_dns, warmup
+from .dns import REMOTE_IP, dns_server
+from .runtime import address, free_port, from_port, log_reader, recv_exact, stop_mihomo, warmup
 
 # (域名, 端口, 期望集合, 期望策略组)；只放长期稳定、用户明确要求的分流
 CASES = [
@@ -107,17 +105,8 @@ def main() -> int:
     args = ap.parse_args()
 
     # 接收端端口不监听：拨号立即失败，mihomo 随即输出含“命中规则与策略组”的日志，不产生任何外部流量
-    closed = socket.socket()
-    closed.bind(("127.0.0.1", 0))
-    sink_port = closed.getsockname()[1]
-    closed.close()
-    dns = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    dns.bind(("127.0.0.1", 0))
-    start_dns(dns, "remote", "203.0.113.8", "203.0.113.8")
-    reserve = socket.socket()
-    reserve.bind(("127.0.0.1", 0))
-    socks_port = reserve.getsockname()[1]
-    reserve.close()
+    sink_port = free_port()
+    socks_port = free_port()
 
     providers = {}
     for name, spec in build.providers("meta").items():
@@ -129,6 +118,7 @@ def main() -> int:
     # 固定 DIRECT 出站也接到接收端；保留生成的完整规则顺序
     rules = [r.replace(",DIRECT", ",_direct") for r in build.rules("meta")]
     groups = {"_direct"} | {g["name"] for g in build.S["groups"]}
+    dns = dns_server("remote", REMOTE_IP, REMOTE_IP)
     cfg = {
         "socks-port": socks_port, "allow-lan": False, "mode": "rule", "log-level": "info",
         "dns": {"enable": True, "ipv6": False, "enhanced-mode": "redir-host",
@@ -139,7 +129,6 @@ def main() -> int:
         "rule-providers": providers,
         "rules": ["IP-CIDR,127.0.0.0/8,DIRECT,no-resolve", *rules],
     }
-    lines: queue.Queue[str] = queue.Queue()
     failures = []
     with tempfile.TemporaryDirectory(prefix="acl4ssr-rules-") as tmp:
         shutil.copytree(args.dist / build.RULES_SUBDIR, Path(tmp) / build.RULES_SUBDIR)
@@ -147,31 +136,11 @@ def main() -> int:
         cfg_path.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
         proc = subprocess.Popen([args.mihomo, "-d", tmp, "-f", str(cfg_path)],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        transcript = []
-
-        def reader():
-            for line in proc.stdout:
-                transcript.append(line.rstrip())
-                lines.put(line.rstrip())
-
-        threading.Thread(target=reader, daemon=True).start()
-
-        def wait(pred, timeout=20):
-            end = time.monotonic() + timeout
-            while time.monotonic() < end:
-                try:
-                    line = lines.get(timeout=0.5)
-                except queue.Empty:
-                    if proc.poll() is not None:
-                        break
-                    continue
-                if pred(line):
-                    return line
-            raise RuntimeError("等待 mihomo 超时\n" + "\n".join([t for t in transcript if "Start initial provider" not in t][-25:]))
-
         try:
-            wait(lambda l: "SOCKS proxy listening at" in l)
+            wait = log_reader(proc)
+            wait(lambda line: "SOCKS proxy listening at" in line, timeout=20)
             warmup(socks_port, wait)
+
             def probe(host, port, timeout):
                 with socket.create_connection(("127.0.0.1", socks_port), timeout=3) as c:
                     c.settimeout(3)
@@ -183,7 +152,7 @@ def main() -> int:
                         c.recv(64)
                     except OSError:
                         pass
-                return wait(lambda l: from_port(l, src) and f"{host}:{port}" in l and "match " in l, timeout)
+                return wait(lambda line: from_port(line, src) and f"{host}:{port}" in line and "match " in line, timeout)
 
             for host, port, want_set, want_group in CASES:
                 line = probe(host, port, 10)
@@ -194,11 +163,8 @@ def main() -> int:
                 if not ok:
                     failures.append(host)
         finally:
-            proc.terminate()
-            try:
-                proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                proc.kill()
+            stop_mihomo(proc)
+            dns.close()
     if failures:
         print(f"{len(failures)} 个关键域名分流错误，不发布")
         return 1
