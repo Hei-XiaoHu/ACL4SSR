@@ -1,11 +1,12 @@
-# 格式：每行一条；example.com 精确匹配，+.example.com 含子域名；# 开头为注释。
+# 🛑 广告 · Claude 可选遥测和错误报告，先于 AI 规则拦截。
+# 格式：example.com 仅匹配该主机，+.example.com 包含它及所有子域名。
 
-# 🛑 广告 · Claude 可选遥测/错误报告（排在所有放行规则之前）。
-# 主机为供应商共用：其他应用向这些端点的上报也会被拦，属预期（隐私收益）。
-# https://code.claude.com/docs/en/network-config
-# https://code.claude.com/docs/en/data-usage
+# 这些主机由供应商共用，其他应用向它们上报也会被拦截。
+
+# 来源：https://code.claude.com/docs/en/network-config
+# 来源：https://code.claude.com/docs/en/data-usage
 # 不含核心 api.anthropic.com；Statsig 只拦 events 上报，initialize/config（功能开关）不拦。
-# https://docs.statsig.com/client/Next
+# 来源：https://docs.statsig.com/client/Next
 # Datadog 各区域摄取端点：https://docs.datadoghq.com/getting_started/site/
 # 浏览器 RUM 用连字符域名（不是 datadoghq.com 的子域），必须逐个列出
 browser-intake-datadoghq.com
@@ -31,6 +32,6 @@ events.statsigapi.net
 prodregistryv2.org
 beyondwickedmapping.org
 # Claude Code 旧版“遥测与指标”端点（官方清单 2026-02 起改由 api.anthropic.com 承载）。
-# mihomo 的广告源本已拦截；显式列出使 Stash（AWAvenue 未收录）行为一致
+# 显式保留，避免上游广告列表变动影响两端的拦截结果。
 statsig.anthropic.com
 cdn.usefathom.com

@@ -32,7 +32,7 @@ events.statsigapi.net / prodregistryv2.org / beyondwickedmapping.org / statsig.a
 
 Datadog 浏览器端点是连字符域名（不是 datadoghq.com 的子域），按 Datadog 官方站点列表逐个列出，覆盖 Anthropic 将来切换区域的情况。这些都是共享接收端，其他应用向相同端点发送的遥测也会被拦（隐私上可接受）。不添加 `DOMAIN-KEYWORD,datadog/sentry/sift`：关键词无归属边界，也无法放进 domain/mrs 集合。
 
-2026-12-09 起上游 `geosite:anthropic`（v2fly data/anthropic）把 `http-intake.logs.us5.datadoghq.com` 与 `o1158394.ingest.us.sentry.io` 标为 `@telemetry` 一并收录。两者已由上面的 `telemetry` 规则拦截（前者逐条、后者由 `+.ingest.us.sentry.io` 覆盖），不再另写进 `ai`：`ai` 排在 `telemetry` 之后，写进去也会被截走并被 `tools/check_upstream.py` 判为不发布。spec `pin` 因此写成 `{geosite:anthropic: [ai, telemetry]}`，任一集合覆盖即算已固定。
+2026-12-09 起，上游 `geosite:anthropic` 将 `http-intake.logs.us5.datadoghq.com` 与 `o1158394.ingest.us.sentry.io` 标为 `@telemetry` 一并收录。两者已由 `telemetry` 拦截（前者精确匹配，后者由 `+.ingest.us.sentry.io` 覆盖）。重复写入后面的 `ai` 会导致上游冲突检查失败。因此 `pin` 设为 `{geosite:anthropic: [ai, telemetry]}`，任一集合覆盖即可。
 
 非必要的 Claude 子域名仍会接受 AdRules/anti-AD 检查。必要例外只覆盖明确功能端点与专用内容域，不放行整个 `*.anthropic.com`、`*.claude.ai`。
 
@@ -59,7 +59,7 @@ Datadog 浏览器端点是连字符域名（不是 datadoghq.com 的子域），
 
 ## 验证与限制
 
-`tools/check_routing.py` 使用真实 mihomo 和本地 DNS/SS 接收端验证匹配行为，不登录账号，不把测试流量发到业务站点。覆盖：
+`tools/checks/routing.py` 使用真实 mihomo 和本地 DNS/SS 接收端验证匹配行为，不登录账号，不把测试流量发到业务站点。覆盖：
 
 - 核心 API、OAuth、下载、两种动态预览、CDN、Chrome bridge、Artifacts、MCP 内容。
 - Claude 域名家族的非核心主机、claude.app 新域名和精确第三方 CDN。
@@ -67,7 +67,7 @@ Datadog 浏览器端点是连字符域名（不是 datadoghq.com 的子域），
 - 共享验证码进入通用节点；伪造 `claude.ai.evil.example`、`notanthropic.com` 与其他 b-cdn 租户不进入 Claude 专用规则。
 - 自有 IPv4/IPv6 前缀的裸 IP 兜底，且不为规则额外解析域名。
 - DNS 泄露：走代理的 Claude 连接（TCP）本地零查询，由节点远端解析；主解析器对 Claude 域名只用境外 DNS；国内 DNS 全程只收到国内域名。
-- `tools/check_upstream.py` 每次用当日上游核对：Claude/AI 域名不在 geosite:cn，任一本地条目未被前面去向不同的集合（通常是广告源）整体截走；每日发布时用同一份数据把关，不通过则不发布。
+- `tools/checks/upstream.py` 每次用当日上游核对：Claude/AI 域名不在 geosite:cn，任一本地条目未被前面去向不同的集合（通常是广告源）整体截走；每日发布时用同一份数据把关，不通过则不发布。
 
 这证明规则匹配与优先级，不等于所有网站功能已完成端到端测试。未声称做了 Claude mobile 抓包；企业 SSO 的第三方 IdP、本地 MCP 任意服务器、用户自定义 API 网关仍需按真实目的地址判断。Bedrock/Vertex/Azure 上的 Claude 不因模型名相同就自动归属 Anthropic 的自有域名或网段。
 

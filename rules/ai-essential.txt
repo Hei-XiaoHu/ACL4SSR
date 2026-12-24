@@ -1,9 +1,8 @@
-# 格式：每行一条；example.com 精确匹配，+.example.com 含子域名；# 开头为注释。
+# 🤖 AI · 必需端点，先于广告放行。不泛化到整个 Claude 或 Anthropic 域名家族。
+# 格式：example.com 仅匹配该主机，+.example.com 包含它及所有子域名。
 
-# 🤖 AI 必需端点：排在广告规则之前（广告源误收也不会被拦）。
-# 仅明确的 Claude 功能端点可优先于广告集合；不放行 *.anthropic.com / *.claude.ai。
-# https://code.claude.com/docs/en/network-config
-# https://code.claude.com/docs/en/desktop
+# 来源：https://code.claude.com/docs/en/network-config
+# 来源：https://code.claude.com/docs/en/desktop
 # api.anthropic.com 同时承载核心 API 与部分 event_logging，域名规则无法按路径区分。
 claude.ai
 www.claude.ai

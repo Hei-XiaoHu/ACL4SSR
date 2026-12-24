@@ -1,8 +1,8 @@
-# 强制直连 → 🎯 直连（最前面，先于广告与一切分流）。classical 集合，唯一允许 regex: 的文件。
-# 格式：每行一条；example.com 精确，+.example.com 含子域名，regex:<正则> 为完整域名正则；# 开头为注释。
+# 🎯 直连 · 优先于广告和其他分类。仅此文件使用 regex: 匹配完整域名。
+# 格式：example.com 仅匹配该主机，+.example.com 包含它及所有子域名。
 
 # Epic 的下载域名；按仍在维护的 v2fly epicgames 源匹配，不能放行任意同名站点。
-# https://github.com/v2fly/domain-list-community/blob/master/data/epicgames
+# 来源：https://github.com/v2fly/domain-list-community/blob/master/data/epicgames
 # 上游 MRS/domain YAML 不包含这些 regexp，故在本地 classical 集合补齐。
 regex:^epicgames-download[0-9]\.akamaized\.net$
 regex:^epicgames-download[0-9]-[0-9]+\.file\.myqcloud\.com$

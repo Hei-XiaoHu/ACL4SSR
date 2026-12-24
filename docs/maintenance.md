@@ -19,7 +19,7 @@
 
 ```bash
 git pull --ff-only
-pip install pyyaml            # 唯一依赖；gh CLI 需已登录
+pip install pyyaml            # Python 3.10+；另需 Node.js 18+ 和已登录的 gh CLI
 gh issue list --state open
 gh issue view <编号> --comments
 ```
@@ -59,7 +59,7 @@ EOF
 | 构建失败：上游下载失败 | 多为临时网络问题，Actions 页面重跑；持续失败再考虑换源 |
 | 构建失败：条目数骤减 | 打开对应上游确认（同一份数据是否仍覆盖常用地址、被删的网段是否还有 BGP 宣告）。确属异常 → 等上游恢复；确属正常删减或换源 → Actions 手动运行「构建并发布规则集」并勾选 `skip_shrink_check` |
 | 构建失败：本地条目被前面的集合截走 | 按日志提示：必需端点挪进 `ai-essential.txt` / `local-direct.txt`，不再需要的删掉 |
-| 构建失败：关键域名分流错误（check_rules） | 看日志中的“实际”命中集合，按上面同样的原则调整 |
+| 构建失败：关键域名分流错误（`checks.rules`） | 看日志中的“实际”命中集合，按上面同样的原则调整 |
 
 判断依据优先级：官方文档 / 官方清单 > v2fly、MetaCubeX 社区数据 > 第三方参考页。
 
@@ -68,11 +68,11 @@ EOF
 
 ### 4. 修改
 
-- 条目放哪：见 README「修改规则」表。原则：精确主机优先，不泛化整个 CDN / 供应商后缀；
+- 条目放哪：见[本地规则文件表](rules.md)。原则：精确主机优先，不泛化整个 CDN / 供应商后缀；
   `example.com` 精确，`+.example.com` 含子域名；每组条目写注释说明用途与依据链接/日期。
-- 重要端点同时补测试：离线回归 `tools/check_routing.py`（夹具与 cases）、发布把关 `tools/check_rules.py` 的 `CASES`。
+- 重要端点补两类测试：`tools/checks/routing_cases.py` 中的离线夹具与连接用例，以及 `tools/checks/rules.py` 中发布前实测的 `CASES`。QUIC 和 DNS 的专项用例分别在 `quic.py`、`dns.py`。
 - 改了 `src/spec.yaml` 要运行 `python3 tools/build.py` 重新生成配置；七份生成文件不要手改。
-- 记录：`docs/config-updates.md` 顶部加一节「日期 + 标题」，写清处理了哪些条目、为什么；Claude 相关同步 `docs/claude-routing.md`。
+- 记录：在[配置更新记录](config-updates.md)顶部加一节「日期 + 标题」，写清处理了哪些条目、为什么；Claude 相关同步 `docs/claude-routing.md`。跨年时将往年条目按日期倒序移入 `docs/updates/<年份>.md`，保留索引并调整相对链接。
 
 ### 5. 推送前校验
 
@@ -80,8 +80,25 @@ EOF
 python3 tools/verify.py        # 与 CI 完全相同；必须全部通过
 ```
 
-依次运行：spec 自检与生成一致性 → mihomo -t 渲染校验 → 分流/QUIC/广告/DNS 泄露回归 → 当日上游核对 →
-试构建规则集（含骤减保护）→ 真实规则集关键域名。mihomo 自动下载到 `.cache/`。
+依次运行：源文件与生成结果核对 → JavaScript 覆写测试 → `mihomo -t` 渲染校验 → 分流、QUIC、广告、DNS 泄露回归 →
+试构建规则集（含上游冲突及骤减检查）→ 真实规则集关键域名。内核按 `--mihomo`、环境变量 `MIHOMO`、`PATH` 的顺序查找。
+未找到时，完整校验会下载到 `.cache/`；离线校验只查本地缓存，没有可执行内核就停止。
+
+只排查某一项时，在仓库根目录执行以下命令。单项通过不能代替完整校验。
+
+```bash
+python3 tools/build.py --check                    # 检查 spec 和七份生成文件
+python3 tools/verify.py --offline                  # 只跑前四项
+node --test tools/checks/overrides.test.js         # 仅检查本地覆写，无需 npm 安装依赖
+python3 tools/build_rules.py --conflicts           # 查看集合之间的覆盖关系
+python3 tools/build_rules.py --out dist --mihomo /path/to/mihomo
+
+cd tools
+python3 -m checks.render /path/to/mihomo           # 渲染、节点过滤和空订阅
+python3 -m checks.routing /path/to/mihomo          # 本地分流和 DNS 回归
+python3 -m checks.upstream                         # 单独核对当日上游
+python3 -m checks.rules --dist ../dist --mihomo /path/to/mihomo
+```
 
 ### 6. 提交推送
 
@@ -99,7 +116,7 @@ git push
 python3 tools/after_push.py    # 等本次提交的 Actions 结束，确认 rules 分支已发布
 ```
 
-客户端经 jsDelivr 下载，最多约 12 小时后才拿到新版（README「生效延迟」）。
+客户端经 jsDelivr 下载，最多约 12 小时后才拿到新版，详见[生效延迟](rules.md#生效延迟)。
 
 ### 8. 回复并关闭 issue
 

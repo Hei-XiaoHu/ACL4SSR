@@ -1,19 +1,7 @@
-# ============================================================================
-# 配置与规则源头
-#   python3 tools/build.py         生成下面七份配置（请勿手改，CI 会校验一致性）
-#   python3 tools/build_rules.py   合并本地 rules/*.txt 与上游列表 → rules 分支（Action 每日 04:00 自动跑）
-# 生成：
-#   Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini          subconverter · mihomo
-#   Clash/config/ACL4SSR_Online_Full_AdblockPlus_Stash.ini    subconverter · Stash
-#   Clash/customBaseConfigs/dns_enhanced.yml                  上面 ini 的底包 · mihomo
-#   Clash/customBaseConfigs/dns_enhanced_stash.yml            上面 ini 的底包 · Stash
-#   xboard/custom.clashmeta.yaml                              Xboard 模板 · mihomo（电脑 Clash Party / 安卓 CMFA）
-#   xboard/custom.stash.yaml                                  Xboard 模板 · Stash（iOS）
-#   Clash/override/overseas.yaml                              Clash Party 远程覆写 · 国外模式
-# ============================================================================
+# 配置源文件。修改后运行 python3 tools/build.py，再运行 python3 tools/verify.py。
+# 规则条目放在 rules/；分流设计见 docs/routing.md，发布流程见 docs/rules.md。
 
-# 合并后的规则集发布在本仓库 rules 分支，经 jsDelivr 下载。
-# 分支地址在 jsDelivr 各层最多缓存约 12 小时，purge 清不干净，规则改动最长约 12 小时后到客户端。
+# 发布与测速：jsDelivr 的分支缓存最长约 12 小时。
 # fastly 失效时可换 https://cdn.jsdelivr.net/gh 或 https://testingcf.jsdelivr.net/gh
 cdn: https://fastly.jsdelivr.net/gh
 repo: Hei-XiaoHu/ACL4SSR
@@ -23,7 +11,7 @@ provider_interval: 86400
 test_url: https://cp.cloudflare.com/generate_204
 test_interval: 600            # 秒；Xboard 显式 lazy，INI 依赖转换器/客户端默认值
 
-# 非规则配置也在这里统一维护；两种客户端仅写入各自支持的字段。
+# 客户端基础设置：只写各自支持的字段。
 clients:
   meta:
     general:
@@ -74,11 +62,10 @@ clients:
       fake-ip-range: 198.18.0.1/16
       follow-rule: true
 
-# 节点名包含这些词的不参与任何分组（机场信息节点 / 高倍率节点）
+# 节点筛选：排除套餐信息和高倍率节点。
 node_exclude: 剩余|到期|过期|官网|套餐|流量|重置|倍率
 
-# 策略组（面板显示顺序 = 下面的顺序，常用的在上）。$nodes = 全部节点（已排除 node_exclude）
-# 不设地区组：节点固定手选，地区组从未使用。
+# 策略组：按面板顺序排列。$nodes 表示筛选后的节点，不设地区组。
 dns_group: 🛰️ DNS
 lists:
   proxy_first: &P [🚀 节点选择, ♻️ 自动选择, $nodes, DIRECT, REJECT]
@@ -99,14 +86,10 @@ groups:
   - {name: 🛰️ DNS, proxies: *P}             # 境外 DoH 的出口
   - {name: 🛑 广告, proxies: [REJECT, DIRECT]}
 
-# 规则集与分流顺序（自上而下匹配，顺序即规则顺序）。
-#   每个集合 = rules/<name>.txt（若存在）+ from 中的上游，构建时合并去重，发布为 <name>.mrs / <name>.yaml。
-#   mihomo 与 Stash 用同一份规则集（rules 分支 mihomo/ 目录，mrs 两边同格式）；clients: [meta] 表示 Stash 不生成（仅进程规则）。
-#   from 简写：geosite:X / geoip:X = MetaCubeX/meta-rules-dat；其他名字见下面 upstream。
-#   type: domain（默认）/ ip / classical（仅 local-direct，含正则）
-#   no_resolve: IP 集合不为匹配而额外解析域名
-#   to 省略：只供 QUIC 豁免引用，不生成分流规则
-#   - quic 标记定向 QUIC 拒绝规则的位置；最后一条 match 为兜底
+# 规则集：从上到下首次命中生效。每个集合合并 rules/<name>.txt 和 from 中的上游。
+# geosite / geoip 来自 MetaCubeX，其他来源见 upstream。clients 省略时两端共用。
+# type 默认为 domain；ip 可用 no_resolve 避免额外解析；classical 支持正则和进程名。
+# quic 指定拦截位置；没有 to 的集合只供逻辑规则引用；match 必须放最后。
 upstream:
   adrules: {url: 'https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt'}
   anti-ad: {url: 'https://anti-ad.net/domains.txt', plain: suffix}   # 纯域名按后缀生效
@@ -115,8 +98,7 @@ sets:
   - {name: local-direct, to: 🎯 直连, type: classical}
   - {name: private, to: DIRECT, from: [geosite:private]}
   - {name: private-ip, to: DIRECT, type: ip, from: [geoip:private], no_resolve: true}
-  # BT/PT 客户端按进程名固定 DIRECT（仅 mihomo；Stash iOS 不支持进程规则）。peer 多为境外裸 IP，
-  # 否则会落到 🐟 漏网之鱼走代理，消耗节点流量且违反多数机场条款。只在 TUN 模式下生效（系统代理不接管 BT）。
+  # 仅 mihomo：TUN 接管的 BT 流量按进程直连，不经过代理。
   - {name: bt, to: DIRECT, type: classical, clients: [meta]}
   - {name: telemetry, to: 🛑 广告}
   # 默认走代理的境外 QUIC；默认直连的服务、国内、游戏、下载、通信、自定义豁免和未知 IP 不拦
@@ -125,7 +107,7 @@ sets:
   - {name: ai-essential, to: 🤖 AI}
   # 验证码服务被很多网站共用，走通用节点（低延迟）而非 AI 出口
   - {name: auth, to: 🚀 节点选择}
-  # AdRules + anti-AD（两者有独有规则）；Stash 同用，约 21 万条，iOS 实机确认过可加载
+  # 两个广告源互补，合并后去重。
   - {name: ads, to: 🛑 广告, from: [adrules, anti-ad]}
   # AI 放在微软/谷歌之前，否则 copilot.microsoft.com 等会被微软组截走
   - {name: ai, to: 🤖 AI, from: ['geosite:category-ai-!cn']}
@@ -152,9 +134,7 @@ sets:
   - {name: media, to: 🎬 流媒体, from: [geosite:youtube, geosite:netflix, geosite:bahamut, geosite:category-entertainment]}
   - {name: media-ip, to: 🎬 流媒体, type: ip, from: [geoip:netflix], no_resolve: true}
   - {name: google, to: 🔍 谷歌, from: [geosite:googlefcm, geosite:google-cn, geosite:google]}
-  # 已知国外域名直接走节点选择（🐟 只留给真正未命中的流量），免去下面 IP 规则触发的 DNS 解析。
-  # 必须在 cn 之前：MetaCubeX 的 cn 合并了 felixonmars dnsmasq-china-list（“国内 DNS 解析更优”的域名），
-  # 含 browserleaks.com、acm.org、cambridge.org 等约 150 个国外站，放后面会被 cn 截走直连
+  # cn 也包含部分国内解析更快的境外站点（如 acm.org），明确的境外归属优先。
   - {name: foreign, to: 🚀 节点选择, from: [geosite:gfw, 'geosite:geolocation-!cn']}
   - {name: cn, to: 🎯 直连, from: [geosite:cn], no_resolve: true}
   # 需要解析域名得到 IP，放在最后，只有前面都没命中的域名才会解析
@@ -162,19 +142,15 @@ sets:
   - {name: quic-exempt, from: [geosite:category-communication, geosite:google-cn]}
   - {match: 🐟 漏网之鱼}
 
-# 国外模式（Clash Party 远程覆写，仅海外电脑）：分流规则与策略组完全不变，
-# 只把 DNS 中所有国内服务器换成 Cloudflare / Google 的 DoH + DoT；内网仍走 system。
+# 国外覆写：只替换 DNS，保留内网系统解析。
 overseas:
   dns_bootstrap: [1.1.1.1, 8.8.8.8]
   dns: [https://1.1.1.1/dns-query, https://8.8.8.8/dns-query, tls://1.1.1.1, tls://8.8.8.8]
 
-# 每周报告关注的上游集合：列出相比上周的增删（下载集合删掉仍在用的主机时需要补进 rules/direct.txt）
+# 每周报告：跟踪游戏下载和 AI 上游的增删。
 watch: ['geosite:category-game-platforms-download', 'geosite:category-ai-!cn']
 
-# 本地固定：上游列表的条目应全部写进对应的 rules/<集合>.txt，上游以后删减时分流不变。
-# 值可以是集合名，也可以是集合名列表（任一集合覆盖即算已固定）：geosite:anthropic 里既有 Claude 家族域名（ai），
-# 也有明确的可选遥测主机（telemetry，按设计拦截）。
-# 每周报告列出尚未固定的条目（例如 v2fly 新增的 Claude 家族域名），按报告补进对应本地文件即可。
+# 本地固定：上游条目应由任一指定集合覆盖；遗漏项列入周报。
 pin: {'geosite:anthropic': [ai, telemetry]}
 
 # 定向 QUIC 拒绝：已识别境外域名与明确自有 IP 让 UDP443 回落 TCP，不把未知 IP 当境外。
@@ -185,14 +161,9 @@ quic_reject_ip: [ai-ip]
 # 只按默认分组判断；手动切换策略组后规则无法感知。
 quic_exempt: [quic-exempt, direct, bilibili, microsoft, apple, games, game-proxy]
 
-# DNS 模型：已知国内 → 国内 DoH；其余 → 经 🛰️ DNS 查境外 DoH；内网 → system。
-# fake-ip / 系统代理下，走代理的连接把域名交给节点远端解析，本地不查询；
-# 本地解析只发生在：IP 规则（cn-ip）、DIRECT 出站、fake-ip-filter、节点域名。
-# mihomo：DIRECT 出站使用 direct-nameserver（国内）；follow-policy 只为让内网名仍走 system，
-#         policy 中不放任何“境外”条目，DIRECT 未命中 policy 时一律回到国内 direct-nameserver。
-# Stash（需 iOS 3.6+ / macOS 4.3+）：没有 direct-nameserver，DIRECT 也用主 DNS，所以额外把“默认直连但不在 cn 里”的
-#        集合整体指定国内 DNS（下载 CDN 需要就近节点）；3.6 起 policy 可直接引用 rule-set:<集合>，与分流共用同一份规则集。
-#        proxy-server-nameserver（3.6+）给节点域名单独指定国内 DNS，不跟随 follow-rule。
+# DNS：内网用系统解析，校园认证用校内 DNS，国内用国内 DoH，其余经 🛰️ DNS。
+# mihomo 直连优先遵守内网等专用策略，未命中则用国内 direct-nameserver。
+# Stash 没有独立直连解析器，需显式指定默认直连集合使用国内 DNS。
 stash_dns_china: [direct]   # 集合名 → nameserver-policy 的 rule-set:<集合>（direct 已含 category-game-platforms-download）
 dns_system_domains:
   - +.lan
@@ -214,10 +185,8 @@ dns_system_domains:
   - localhost.sec.qq.com
   - localhost.work.weixin.qq.com
 
-# 校园网内网 DNS：只有它能解析的认证页主机（公共与学校权威 DNS 均 NXDOMAIN）。
-# 不能用 system：mihomo 并发询问全部系统 DNS 取最快应答，公共 DNS（114）的 NXDOMAIN 会先到。
-# 只列认证页主机：这台 DNS 拒绝校外查询，整个 +.zzu.edu.cn 交给它会让校外解析失败。
-# 进 nameserver-policy（国外模式不加）与 fake-ip-filter；分流已由 cn / private-ip 直连。
+# 校园认证：公共 DNS 可能先返回 NXDOMAIN，不能交给 system 并发查询。
+# 校内 DNS 拒绝校外查询，只列认证主机。国外覆写保留 Fake-IP 例外，不使用校内 DNS。
 dns_campus:
   # 郑州大学：202.196.64.1 解析出 172.16.x；同为系统 DNS 的 10.10.8.8 返回 NXDOMAIN（2026-11-07 校内实测）
   - servers: [202.196.64.1]

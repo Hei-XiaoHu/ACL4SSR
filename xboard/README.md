@@ -4,8 +4,8 @@
 
 | 文件 | 后台模板槽位（按 UA 分发） | 说明 |
 |---|---|---|
-| `custom.clashmeta.yaml` | `clashmeta`（UA 含 meta / verge / flclash / nekobox / clashmetaforandroid）与 `clash`（其余含 clash 的 UA） | mrs 规则集 + AdRules/anti-AD + 嗅探 + DNS 走节点 |
-| `custom.stash.yaml` | `stash` | 与 mihomo 同一批 mrs 规则集（含 AdRules/anti-AD）；DNS 走节点用 `follow-rule` 等价实现；需 Stash iOS 3.6+ |
+| [custom.clashmeta.yaml](custom.clashmeta.yaml) | `clashmeta`（UA 含 meta / verge / flclash / nekobox / clashmetaforandroid）与 `clash`（其余含 clash 的 UA） | mihomo 规则集、广告过滤、嗅探和 DNS 分流 |
+| [custom.stash.yaml](custom.stash.yaml) | `stash` | 共用 mihomo 规则集，用 `follow-rule` 指定 DNS 出口。需 Stash iOS 3.6+ / macOS 4.3+ |
 
 - `clash` 槽位也放 mihomo 模板：Clash Premium 已停更且不支持 mrs，现在 UA 落到 `clash` 的基本是 mihomo 内核但 UA 不含上述关键字的客户端（Clash Nyanpasu、Clash Mi 等）。
   注意 Xboard 的 Clash 渲染器只下发 ss/vmess/trojan/socks/http 节点，VLESS/Hysteria2/TUIC/AnyTLS 会被过滤——这是 Xboard 的限制，不是模板的问题；能改 UA 的客户端建议把 UA 改成含 `meta` 的值。
@@ -21,6 +21,7 @@ OVH 上 `/docker/service/xboard/scripts/sync-subscribe-template.sh` 每小时（
 ## 模板机制备忘
 
 - `proxies: []` 由 Xboard 注入节点
+- 订阅没有节点时，Xboard 可能保留筛选正则，需在服务端处理。模板更新后刷新订阅，旧连接可重启内核清理。
 - 策略组里 `/正则/i` 是节点筛选器（PCRE，Xboard 侧执行）；不含正则的组 Xboard 会自动追加全部节点，所以不该含节点的组（🛑 广告等）写了一个永不匹配的 `/^$/`
 - 节点筛选正则统一排除名称含 剩余/到期/过期/官网/套餐/流量/重置/倍率 的节点
 - ♻️ 自动选择末尾的 `REJECT` 是保活占位：无匹配节点时防止组被删除导致引用报错；url-test 永远不会选中 REJECT

@@ -1,15 +1,14 @@
-# 格式：每行一条；example.com 精确匹配，+.example.com 含子域名；# 开头为注释。
+# 🤖 AI · 与 geosite:category-ai-!cn 合并，排在广告之后。
+# 格式：example.com 仅匹配该主机，+.example.com 包含它及所有子域名。
 
-# 🤖 AI：与上游 geosite:category-ai-!cn 合并。排在广告之后，接受广告/遥测检查；
-# 必须先于广告放行的端点放 ai-essential.txt。
+# 必须先于广告放行的端点写入 ai-essential.txt。
 
-# ---- Claude 域名家族
+# Claude 域名家族
 # 精确匹配第三方 CDN，不泛化 b-cdn.net。
-# 核对依据：
-# https://code.claude.com/docs/en/network-config
-# https://code.claude.com/docs/en/desktop
-# https://github.com/v2fly/domain-list-community/blob/master/data/anthropic
-# https://ip.net.coffee/claude/site.html
+# 来源：https://code.claude.com/docs/en/network-config
+# 来源：https://code.claude.com/docs/en/desktop
+# 来源：https://github.com/v2fly/domain-list-community/blob/master/data/anthropic
+# 来源：https://ip.net.coffee/claude/site.html
 # 原则：会把你的 IP 交给 Anthropic 账户/风控的服务走 AI；通用验证码（auth.txt）走 🚀。
 # 与 v2fly data/anthropic 保持一致（2026-10-25 同步至 #4116），上游删减时本地仍固定走 AI。
 +.anthropic.com
@@ -42,7 +41,7 @@ anthropic-com.ghost.io
 +.intercom.io
 +.intercomcdn.com
 
-# ---- 其他 AI：geosite:category-ai-!cn 未收录的补充
+# 其他 AI：geosite:category-ai-!cn 未收录的补充
 # Together AI
 +.together.ai
 +.together.xyz
