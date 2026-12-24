@@ -1,7 +1,9 @@
 // 本地覆写：指定域名或 IP 走哪个节点。省略去向时走 NODE，不要写 MATCH。
 function main(config) {
   const NODE = '节点名或策略组名';
-  const FALLBACK = null; // 找不到 NODE 时改走这里；null 表示跳过引用 NODE 的规则
+  // 找不到 NODE 时，null 表示不添加原本要走它的规则，仍按订阅分流。
+  // 想改为直连就填 'DIRECT'。已指定其他去向的规则不受影响。
+  const FALLBACK = null;
 
   // 插到最前面。IP 规则自动补 no-resolve，不为匹配 IP 而解析域名。
   const RULES = [
@@ -21,7 +23,7 @@ function main(config) {
     (config['proxy-groups'] || []).some((g) => g.name === NODE);
   const defaultTarget = hasNode ? NODE : FALLBACK;
   if (!hasNode) {
-    const action = FALLBACK ? `改走 ${FALLBACK}` : '跳过引用它的规则';
+    const action = FALLBACK ? `改走 ${FALLBACK}` : '需要该节点的流量仍按订阅分流';
     console.log(`未找到「${NODE}」：${action}`);
   }
 
