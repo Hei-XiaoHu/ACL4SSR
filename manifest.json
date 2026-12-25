@@ -1,0 +1,153 @@
+{
+ "generated": "2026-12-25T23:40:35Z",
+ "counts": {
+  "local-direct": 18,
+  "private": 132,
+  "private-ip": 28,
+  "bt": 27,
+  "telemetry": 22,
+  "ai-essential": 30,
+  "auth": 2,
+  "ads": 242855,
+  "ai": 262,
+  "ai-ip": 2,
+  "game-proxy": 2,
+  "bilibili": 56,
+  "apple": 1426,
+  "direct": 1122,
+  "proxy": 84,
+  "proxy-ip": 12,
+  "microsoft": 641,
+  "games": 1016,
+  "media": 2120,
+  "media-ip": 122,
+  "google": 852,
+  "foreign": 26707,
+  "cn": 108136,
+  "cn-ip": 5404,
+  "quic-exempt": 273
+ },
+ "sources": {
+  "local-direct": [],
+  "private": [
+   "geosite:private"
+  ],
+  "private-ip": [
+   "geoip:private"
+  ],
+  "bt": [],
+  "telemetry": [],
+  "ai-essential": [],
+  "auth": [],
+  "ads": [
+   "adrules",
+   "anti-ad"
+  ],
+  "ai": [
+   "geosite:category-ai-!cn"
+  ],
+  "ai-ip": [],
+  "game-proxy": [],
+  "bilibili": [
+   "geosite:bilibili"
+  ],
+  "apple": [
+   "geosite:apple"
+  ],
+  "direct": [
+   "geosite:category-games@cn",
+   "geosite:category-game-platforms-download",
+   "geosite:netease",
+   "geosite:category-entertainment-cn",
+   "geosite:category-entertainment@cn"
+  ],
+  "proxy": [
+   "geosite:github",
+   "geosite:telegram"
+  ],
+  "proxy-ip": [
+   "geoip:telegram"
+  ],
+  "microsoft": [
+   "geosite:bing",
+   "geosite:onedrive",
+   "geosite:microsoft"
+  ],
+  "games": [
+   "geosite:epicgames",
+   "geosite:ea",
+   "geosite:sony",
+   "geosite:steam",
+   "geosite:nintendo",
+   "geosite:category-games-!cn"
+  ],
+  "media": [
+   "geosite:youtube",
+   "geosite:netflix",
+   "geosite:bahamut",
+   "geosite:category-entertainment"
+  ],
+  "media-ip": [
+   "geoip:netflix"
+  ],
+  "google": [
+   "geosite:googlefcm",
+   "geosite:google-cn",
+   "geosite:google"
+  ],
+  "foreign": [
+   "geosite:gfw",
+   "geosite:geolocation-!cn"
+  ],
+  "cn": [
+   "geosite:cn"
+  ],
+  "cn-ip": [
+   "geoip:cn"
+  ],
+  "quic-exempt": [
+   "geosite:category-communication",
+   "geosite:google-cn"
+  ]
+ },
+ "upstream_counts": {
+  "adrules": 230147,
+  "anti-ad": 113042,
+  "geoip:cn": 5404,
+  "geoip:netflix": 122,
+  "geoip:private": 28,
+  "geoip:telegram": 12,
+  "geosite:apple": 1668,
+  "geosite:bahamut": 5,
+  "geosite:bilibili": 53,
+  "geosite:bing": 41,
+  "geosite:category-ai-!cn": 253,
+  "geosite:category-communication": 160,
+  "geosite:category-entertainment": 2183,
+  "geosite:category-entertainment-cn": 968,
+  "geosite:category-entertainment@cn": 103,
+  "geosite:category-game-platforms-download": 491,
+  "geosite:category-games-!cn": 904,
+  "geosite:category-games@cn": 35,
+  "geosite:cn": 108671,
+  "geosite:ea": 163,
+  "geosite:epicgames": 30,
+  "geosite:geolocation-!cn": 26947,
+  "geosite:gfw": 4474,
+  "geosite:github": 64,
+  "geosite:google": 969,
+  "geosite:google-cn": 112,
+  "geosite:googlefcm": 12,
+  "geosite:microsoft": 713,
+  "geosite:netease": 55,
+  "geosite:netflix": 24,
+  "geosite:nintendo": 124,
+  "geosite:onedrive": 11,
+  "geosite:private": 132,
+  "geosite:sony": 120,
+  "geosite:steam": 61,
+  "geosite:telegram": 21,
+  "geosite:youtube": 179
+ },
+ "content_sha256": "767059c5f809311c0f456320e80e95d4d021fe1a4f41a8226a0a0af4e4f8cd97"
+}
