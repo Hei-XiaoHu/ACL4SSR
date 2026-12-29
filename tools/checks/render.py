@@ -2,7 +2,7 @@
 """用真实 mihomo 内核校验生成的配置。
 
 模拟 Xboard / subconverter / Clash Party 覆写的渲染过程，把节点注入模板后执行 `mihomo -t`，
-并断言节点筛选（排除信息/倍率节点）与空组保活。
+并断言节点筛选（排除信息/倍率节点）和游戏专版端口。
 
 用法：cd tools && python3 -m checks.render [mihomo 可执行文件路径]
       （默认读环境变量 MIHOMO，再默认 PATH 中的 mihomo）
@@ -148,24 +148,39 @@ def main():
     assert_groups(sub, "subconverter-meta")
     stash_base = yaml.safe_load(build.base("stash"))
     assert_groups(subconverter_render(stash_base, build.ini("stash"), NODES), "subconverter-stash")
-    print("✓ 策略组顺序 / 节点筛选")
+    assert all(g["icon"].endswith(".svg") for g in xb["proxy-groups"])
+    assert xb["mixed-port"] == 7897 and not {"port", "socks-port"} & xb.keys()
+    assert not xb["ipv6"] and xb["ntp"]["enable"] and not xb["ntp"]["write-to-system"]
+    assert xb["proxy-groups"][1]["proxies"] == [p for p in NODES if p not in JUNK]
+    game_ini = build.ini("meta", gaming=True)
+    assert game_ini.endswith("/" + build.GAME_BASE + "\n")
+    game = subconverter_render(yaml.safe_load(build.base("meta", gaming=True)), game_ini, NODES)
+    ordinary = copy.deepcopy(game)
+    listeners = ordinary.pop("listeners")
+    extra = ordinary["proxy-groups"][-2:]
+    del ordinary["proxy-groups"][-2:]
+    assert ordinary == sub
+    assert len(listeners) == 2
+    for listener, group, port, name, default in zip(
+        listeners, extra, (7898, 7899), ("国内游戏", "国外游戏"), ("DIRECT", "默认代理")
+    ):
+        assert listener["type"] == "socks" and listener["listen"] == "127.0.0.1" and listener["udp"]
+        assert listener["port"] == port and listener["proxy"] == group["name"] == name
+        assert group["type"] == "select" and group["proxies"][0] == default
+        assert [p for p in group["proxies"] if p in NODES] == [p for p in NODES if p not in JUNK]
+    print("✓ 策略组顺序 / 节点筛选 / 双 SOCKS 游戏专版")
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
+        mihomo_test(exe, game, "subconverter-game", tmp)
         mihomo_test(exe, xb, "xboard-meta", tmp)
         mihomo_test(exe, sub, "subconverter-meta", tmp)
         mihomo_test(exe, party_override(sub, ov), "subconverter-meta+overseas", tmp)
         mihomo_test(exe, party_override(xb, ov), "xboard-meta+overseas", tmp)
-        # 全部为信息/倍率节点：自动选择组只剩 REJECT 保活，不得补 DIRECT。
-        junk = sorted(JUNK)
-        for renderer, cfg in (
-            ("xboard", xboard_render(meta_tpl, junk)),
-            ("subconverter", subconverter_render(base, ini, junk)),
-        ):
-            groups = {g["name"]: g["proxies"] for g in cfg["proxy-groups"]}
-            assert groups["♻️ 自动选择"] == ["REJECT"], (renderer, groups["♻️ 自动选择"])
-            mihomo_test(exe, cfg, f"{renderer}-all-filtered", tmp)
-        mihomo_test(exe, subconverter_render(base, ini, []), "subconverter-zero-nodes", tmp)
+        # 测速组只接受真实节点；全过滤的订阅须由订阅端拒绝，不能静默改为 DIRECT。
+        for cfg in (xboard_render(meta_tpl, sorted(JUNK)), subconverter_render(base, ini, sorted(JUNK)),
+                    subconverter_render(base, ini, [])):
+            assert not any(g["proxies"] for g in cfg["proxy-groups"] if g["name"] == "自动选择")
         assert any(_is_regex(p) for g in xboard_render(meta_tpl, [])["proxy-groups"] for p in g["proxies"])
         print("! Xboard 零节点：上游可能残留 regex，需要订阅服务端处理；未声称可直接导入")
 

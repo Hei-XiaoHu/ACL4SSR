@@ -43,7 +43,7 @@ def describe(entry: str, table, want: tuple[str, str] | None) -> tuple[str, bool
     name, to = build_rules.route(table, host)
     if to == want[1]:
         return f"`{entry}`", False
-    where = f"{name} / {to}" if to else "域名规则未命中，按 IP / 漏网之鱼"
+    where = f"{name} / {to}" if to else "域名规则未命中，按 IP / 默认代理"
     return f"`{entry}`（⚠️ 实际 → {where}）", True
 
 
@@ -81,8 +81,8 @@ def watch_section(baseline: Path, cache: dict, table) -> tuple[list[str], list[s
     lines += [
         "",
         "新增条目已自动进入对应集合。⚠️ 表示实际去向与该集合不同：新增的被排在前面的集合截走"
-        "（如遥测被 🛑 拦截属预期），删除的已不再命中原去向。",
-        "删除的主机若仍在使用，加进对应的 `rules/*.txt`（下载主机加进 `rules/direct.txt`）。",
+        "（如遥测被 AdBlock 拦截属预期），删除的已不再命中原去向。",
+        "删除的主机若仍在使用，加进对应的 `rules/*.txt`（下载主机加进 `rules/game-download-domain.txt`）。",
     ]
     return lines, summary
 

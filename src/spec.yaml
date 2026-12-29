@@ -15,8 +15,9 @@ test_interval: 600            # 秒；Xboard 显式 lazy，INI 依赖转换器/�
 clients:
   meta:
     general:
-      port: 7890
-      socks-port: 7891
+      mixed-port: 7897
+      ipv6: false
+      ntp: {enable: true, write-to-system: false, server: ntp.aliyun.com, port: 123, interval: 360}
       allow-lan: false
       mode: rule
       log-level: warning
@@ -66,81 +67,81 @@ clients:
 node_exclude: 剩余|到期|过期|官网|套餐|流量|重置|倍率
 
 # 策略组：按面板顺序排列。$nodes 表示筛选后的节点，不设地区组。
-dns_group: 🛰️ DNS
+dns_group: 默认代理
 lists:
-  proxy_first: &P [🚀 节点选择, ♻️ 自动选择, $nodes, DIRECT, REJECT]
-  direct_first: &D [DIRECT, 🚀 节点选择, ♻️ 自动选择, $nodes, REJECT]
+  proxy_first: &P [默认代理, 自动选择, $nodes, DIRECT, REJECT]
+  direct_first: &D [DIRECT, 默认代理, 自动选择, $nodes, REJECT]
 
 groups:
-  - {name: 🚀 节点选择, proxies: [♻️ 自动选择, $nodes, DIRECT, REJECT]}
-  - {name: ♻️ 自动选择, type: url-test, proxies: [$nodes, REJECT], tolerance: 50}
-  - {name: 🤖 AI, proxies: *P}              # Claude / OpenAI / Gemini 等，手选支持地区的节点
-  - {name: 🎬 流媒体, proxies: *P}          # YouTube / Netflix / 巴哈姆特 / 其他境外娱乐
-  - {name: 📺 B站, proxies: *D}             # 默认直连；看港澳台番剧时切到港台节点
-  - {name: 🎮 游戏, proxies: *P}            # 游戏平台商店/登录/社区/Steam CM；下载 CDN 走直连
-  - {name: 🔍 谷歌, proxies: *P}            # 谷歌服务 + FCM 推送
-  - {name: Ⓜ️ 微软, proxies: *D}            # Bing / OneDrive / 微软服务
-  - {name: 🍎 苹果, proxies: *D}
-  - {name: 🎯 直连, proxies: *D}            # 国内、游戏下载、网易云等
-  - {name: 🐟 漏网之鱼, proxies: *P}        # 只接所有规则都未命中、IP 也不在国内的流量
-  - {name: 🛰️ DNS, proxies: *P}             # 境外 DoH 的出口
-  - {name: 🛑 广告, proxies: [REJECT, DIRECT]}
+  - {name: 默认代理, icon: proxy, proxies: [自动选择, $nodes, DIRECT, REJECT]}
+  - {name: 自动选择, icon: auto, type: url-test, proxies: [$nodes], tolerance: 50}
+  - {name: AI, icon: ai, proxies: *P}
+  - {name: Google, icon: google, proxies: *P}
+  - {name: Microsoft, icon: microsoft, proxies: *D}
+  - {name: Apple, icon: apple, proxies: *D}
+  - {name: YouTube, icon: youtube, proxies: *P}
+  - {name: Netflix, icon: netflix, proxies: *P}
+  - {name: Bilibili, icon: bilibili, proxies: *D}
+  - {name: TikTok, icon: tiktok, proxies: *P}
+  - {name: 游戏平台, icon: gaming, proxies: *P}
+  - {name: 游戏下载, icon: download, proxies: *D}
+  - {name: 国内直连, icon: direct, proxies: *D}
+  - {name: AdBlock, icon: adblock, proxies: [REJECT, DIRECT]}
 
-# 规则集：从上到下首次命中生效。每个集合合并 rules/<name>.txt 和 from 中的上游。
-# geosite / geoip 来自 MetaCubeX，其他来源见 upstream。clients 省略时两端共用。
-# type 默认为 domain；ip 可用 no_resolve 避免额外解析；classical 支持正则和进程名。
-# quic 指定拦截位置；没有 to 的集合只供逻辑规则引用；match 必须放最后。
+# 仅 ProxiFyre 专版追加本机专用 SOCKS5 入口，普通订阅不开放。
+game_listeners:
+  - {name: game-cn, port: 7898, proxy: 国内游戏, proxies: *D}
+  - {name: game-global, port: 7899, proxy: 国外游戏, proxies: *P}
+
+# 首次命中生效；没有 to 的域名集合只用于 DNS。
 upstream:
+  # GitHub Actions 存储在 v2fly 中改用正则，纯域名上游不再包含这些主机。
+  github-actions: {url: 'https://api.github.com/meta'}
   adrules: {url: 'https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt'}
   anti-ad: {url: 'https://anti-ad.net/domains.txt', plain: suffix}   # 纯域名按后缀生效
 
 sets:
-  - {name: local-direct, to: 🎯 直连, type: classical}
-  - {name: private, to: DIRECT, from: [geosite:private]}
+  - {name: private-domain, to: DIRECT, from: [geosite:private]}
   - {name: private-ip, to: DIRECT, type: ip, from: [geoip:private], no_resolve: true}
-  # 仅 mihomo：TUN 接管的 BT 流量按进程直连，不经过代理。
-  - {name: bt, to: DIRECT, type: classical, clients: [meta]}
-  - {name: telemetry, to: 🛑 广告}
-  # 默认走代理的境外 QUIC；默认直连的服务、国内、游戏、下载、通信、自定义豁免和未知 IP 不拦
-  - quic
-  # 只给明确的功能端点必要例外，不能把整个 Claude / AI 家族放到广告规则前
-  - {name: ai-essential, to: 🤖 AI}
-  # 验证码服务被很多网站共用，走通用节点（低延迟）而非 AI 出口
-  - {name: auth, to: 🚀 节点选择}
-  # 两个广告源互补，合并后去重。
-  - {name: ads, to: 🛑 广告, from: [adrules, anti-ad]}
-  # AI 放在微软/谷歌之前，否则 copilot.microsoft.com 等会被微软组截走
-  - {name: ai, to: 🤖 AI, from: ['geosite:category-ai-!cn']}
-  # 已核实的 Anthropic 自有网段兜底；不把共享 Cloudflare/CDN IP 全部送进 AI
-  - {name: ai-ip, to: 🤖 AI, type: ip, no_resolve: true}
-  # Steam CM 信令走游戏：上游 games@cn 含 steamserver.net，必须先于 direct
-  - {name: game-proxy, to: 🎮 游戏}
-  # B 站先于国内娱乐集合，切到港台节点时整站跟随
-  - {name: bilibili, to: 📺 B站, from: [geosite:bilibili]}
-  # 苹果先于 direct：category-entertainment@cn 收录了 Apple Music / iTunes
-  - {name: apple, to: 🍎 苹果, from: [geosite:apple]}
-  # 大流量下载与国内服务：先于游戏平台、微软等，保证下载 CDN 直连
-  - name: direct
-    to: 🎯 直连
-    from: ['geosite:category-games@cn', 'geosite:category-game-platforms-download', geosite:netease,
-           geosite:category-entertainment-cn, 'geosite:category-entertainment@cn']
-  # geosite:microsoft 含 GitHub，而微软组默认直连；GitHub 在国内直连很慢，先行截走
-  - {name: proxy, to: 🚀 节点选择, from: [geosite:github, geosite:telegram]}
-  - {name: proxy-ip, to: 🚀 节点选择, type: ip, from: [geoip:telegram], no_resolve: true}
-  - {name: microsoft, to: Ⓜ️ 微软, from: [geosite:bing, geosite:onedrive, geosite:microsoft]}
-  # 游戏平台先于流媒体：category-entertainment 收录了大量 Steam/EA/任天堂域名
-  - {name: games, to: 🎮 游戏, from: [geosite:epicgames, geosite:ea, geosite:sony, geosite:steam, geosite:nintendo, 'geosite:category-games-!cn']}
-  # YouTube 先于谷歌集合（googlevideo 也在 geosite:google 中）
-  - {name: media, to: 🎬 流媒体, from: [geosite:youtube, geosite:netflix, geosite:bahamut, geosite:category-entertainment]}
-  - {name: media-ip, to: 🎬 流媒体, type: ip, from: [geoip:netflix], no_resolve: true}
-  - {name: google, to: 🔍 谷歌, from: [geosite:googlefcm, geosite:google-cn, geosite:google]}
-  # cn 也包含部分国内解析更快的境外站点（如 acm.org），明确的境外归属优先。
-  - {name: foreign, to: 🚀 节点选择, from: [geosite:gfw, 'geosite:geolocation-!cn']}
-  - {name: cn, to: 🎯 直连, from: [geosite:cn], no_resolve: true}
-  # 需要解析域名得到 IP，放在最后，只有前面都没命中的域名才会解析
-  - {name: cn-ip, to: 🎯 直连, type: ip, from: [geoip:cn]}
-  - {name: quic-exempt, from: [geosite:category-communication, geosite:google-cn]}
-  - {match: 🐟 漏网之鱼}
+  - {name: bt-process, to: DIRECT, type: classical, clients: [meta]}
+
+  # 仅已核实的功能端点提前放行。Sift 和共享客服不再享受 AI 特例。
+  - {name: direct-exception-domain, to: DIRECT}
+  - {name: captcha-domain, to: 默认代理}
+  - {name: ai-function-domain, to: AI}
+  - {name: adblock-domain, to: AdBlock, from: [adrules, anti-ad]}
+  - {name: ai-domain, to: AI, from: ['geosite:category-ai-!cn']}
+  - {name: anthropic-ip, to: AI, type: ip, no_resolve: true}
+
+  # 下载先于平台；Steam CM 先于 games@cn。
+  - {name: game-download-domain, to: 游戏下载, from: [geosite:category-game-platforms-download]}
+  - {name: game-download-regex, to: 游戏下载, type: classical}
+  - {name: steam-domain, to: 游戏平台, from: [geosite:steam]}
+  - {name: youtube-domain, to: YouTube, from: [geosite:youtube]}
+  - {name: netflix-domain, to: Netflix, from: [geosite:netflix]}
+  - {name: netflix-ip, to: Netflix, type: ip, from: [geoip:netflix], no_resolve: true}
+  - {name: bilibili-domain, to: Bilibili, from: [geosite:bilibili]}
+  - {name: tiktok-domain, to: TikTok, from: [geosite:tiktok]}
+
+  - {name: github-domain, to: 默认代理, from: [geosite:github, github-actions]}
+  - {name: telegram-domain, to: 默认代理, from: [geosite:telegram]}
+  - {name: telegram-ip, to: 默认代理, type: ip, from: [geoip:telegram], no_resolve: true}
+  - {name: azure-domain, suffix: azurewebsites.net, to: 默认代理}
+  - {name: apple-domain, to: Apple, from: [geosite:apple]}
+  # 先于游戏平台和微软，保留国内游戏与娱乐分类的直连优先级。
+  - name: direct-domain
+    to: 国内直连
+    from: ['geosite:category-games@cn', geosite:netease, geosite:category-entertainment-cn, 'geosite:category-entertainment@cn']
+  - {name: google-domain, to: Google, from: [geosite:googlefcm, geosite:google-cn, geosite:google]}
+  - {name: microsoft-domain, to: Microsoft, from: [geosite:bing, geosite:onedrive, geosite:microsoft]}
+  - name: game-platform-domain
+    to: 游戏平台
+    from: [geosite:epicgames, geosite:ea, geosite:sony, geosite:nintendo, 'geosite:category-games-!cn']
+  - {name: global-domain, to: 默认代理, from: ['geosite:geolocation-!cn']}
+  - {name: cn-domain, from: [geosite:cn]}
+  - {name: relay-ip, to: DIRECT, type: ip}
+  - {name: cn-ip, to: 国内直连, type: ip, from: [geoip:cn]}
+  - {match: 默认代理}
 
 # 国外覆写：只替换 DNS，保留内网系统解析。
 overseas:
@@ -151,21 +152,12 @@ overseas:
 watch: ['geosite:category-game-platforms-download', 'geosite:category-ai-!cn']
 
 # 本地固定：上游条目应由任一指定集合覆盖；遗漏项列入周报。
-pin: {'geosite:anthropic': [ai, telemetry]}
+pin: {'geosite:anthropic': [ai-domain, adblock-domain]}
 
-# 定向 QUIC 拒绝：已识别境外域名与明确自有 IP 让 UDP443 回落 TCP，不把未知 IP 当境外。
-# 已有国内真实 IP 豁免；cn/!cn 域名交集采用明确境外归属优先。
-quic_reject: [ai, auth, proxy, media, foreign]
-quic_reject_ip: [ai-ip]
-# 豁免：自定义列表与通信语音、google-cn；默认直连的服务；游戏与下载（UDP443 也可能是游戏/语音协议）。
-# 只按默认分组判断；手动切换策略组后规则无法感知。
-quic_exempt: [quic-exempt, direct, bilibili, microsoft, apple, games, game-proxy]
-
-# DNS：内网用系统解析，校园认证用校内 DNS，国内用国内 DoH，其余经 🛰️ DNS。
-# mihomo 直连优先遵守内网等专用策略，未命中则用国内 direct-nameserver。
-# Stash 没有独立直连解析器，需显式指定默认直连集合使用国内 DNS。
-stash_dns_china: [direct]   # 集合名 → nameserver-policy 的 rule-set:<集合>（direct 已含 category-game-platforms-download）
-dns_system_domains:
+# 默认直连的业务优先国内 CDN；境外业务由生成器按分流顺序绑定 DoH 出口。
+dns_china_sets: [direct-exception-domain, game-download-domain, bilibili-domain, apple-domain, direct-domain, microsoft-domain, cn-domain]
+# private-domain 已包含以下内网主机；保留 Fake-IP 例外，避免重复配置 system。
+dns_private_domains:
   - +.lan
   - +.local
   - +.localdomain
@@ -181,6 +173,7 @@ dns_system_domains:
   - routerlogin.com
   - tplogin.cn
   - miwifi.com
+dns_system_domains:
   - localhost.ptlogin2.qq.com
   - localhost.sec.qq.com
   - localhost.work.weixin.qq.com
@@ -232,7 +225,7 @@ fake_ip_ntp_pools:
   ntp{}.tencent.com: 5
   time{}.google.com: 4
 
-# 国外 DoH（经 🛰️ DNS 组发出）与国内 DoH
+# 国外 DoH（经业务组或默认代理发出）与国内 DoH
 dns_remote: [https://1.1.1.1/dns-query, https://8.8.8.8/dns-query]
 dns_china: [https://223.5.5.5/dns-query, https://doh.pub/dns-query]
 dns_bootstrap: [223.5.5.5, 119.29.29.29]

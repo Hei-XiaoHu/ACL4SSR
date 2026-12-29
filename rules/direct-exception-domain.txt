@@ -1,13 +1,3 @@
-# 🎯 直连 · 优先于广告和其他分类。仅此文件使用 regex: 匹配完整域名。
-# 格式：example.com 仅匹配该主机，+.example.com 包含它及所有子域名。
-
-# Epic 的下载域名；按仍在维护的 v2fly epicgames 源匹配，不能放行任意同名站点。
-# 来源：https://github.com/v2fly/domain-list-community/blob/master/data/epicgames
-# 上游 MRS/domain YAML 不包含这些 regexp，故在本地 classical 集合补齐。
-regex:^epicgames-download[0-9]\.akamaized\.net$
-regex:^epicgames-download[0-9]-[0-9]+\.file\.myqcloud\.com$
-regex:^cdn[0-9]-epicgames-[0-9]+\.file\.myqcloud\.com$
-
 # 功能例外：只保留原 UnBan 中的反跟踪资源、地震通知和视频播放接口。
 # 不放行 tracking.miui.com、app.adjust.com、友盟统计等跟踪域名。
 # 每条必须有明确功能用途；不要把统计服务的整个后缀加进来。

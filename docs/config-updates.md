@@ -1,5 +1,14 @@
 # 配置更新记录
 
+## 2026-12-29 统一分流、DNS 与规则命名（本地重构）
+
+- [v2fly #4537](https://github.com/v2fly/domain-list-community/pull/4537) 将 GitHub Actions 存储主机改为正则。域名数据不含正则，改从 GitHub 官方 /meta 补入精确主机，不扩展整个 Azure 后缀。
+- 新增 ProxiFyre 游戏版，额外提供 7898、7899 两个本机 SOCKS5 入口与独立选点组。移除旧游戏端口、本地节点和隧道脚本；指定节点改为逐条前置匹配。海外 DNS 保留业务组出口。
+- 标准版改为 14 组，去掉地区、DNS 和独立兜底组。mihomo 混合端口 7897，关闭 IPv6，每 6 小时用阿里云 NTP 校准内核时间。QUIC 默认放行。
+- OneDrive 网页与 API 改跟随 Microsoft，默认直连；国际 Azure 托管后缀仍优先代理。Steam 与其他平台共用「游戏平台」，下载单独控制；未分类流量依次判断中转 IP、国内 IP、默认代理。删除独立 GFW 上游，cn 域名只选 DNS。详见[分流说明](routing.md)。
+- 经维护者确认：撤掉 Sift 整域豁免和 Intercom 的 AI 绑定，仅五个功能初始化主机提前走 AI。双源广告与本地遥测合并，保留验证码及国内功能例外。
+- 组名与规则文件名有变，发布后需刷新整份订阅并重新检查手选出口。新配置依赖新版 rules 分支；旧配置不能依靠只更新规则集完成迁移。
+
 ## 2026-12-25 整理本地覆写、配置生成与校验
 
 - `pinned-node.js` 只负责域名和 IP 分流，原有端口映射改用 [tunnels.js](../Clash/override/tunnels.js)。已有本地副本不会自动拆分，迁移方法见[覆写说明](../Clash/override/README.md)。

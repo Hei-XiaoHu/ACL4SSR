@@ -26,45 +26,45 @@ ACL = "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash"
 # 重构前的规则顺序（f1c38b0^ 的 dns_enhanced.yml），去向折算为新组名
 LEGACY = [
     ("LocalAreaNetwork", "LocalAreaNetwork.list", "DIRECT"),
-    ("UnBan", "UnBan.list", "🎯 直连"),
-    ("BanAD", "BanAD.list", "🛑 广告"),
-    ("BanProgramAD", "BanProgramAD.list", "🛑 广告"),
-    ("GoogleFCM", "Ruleset/GoogleFCM.list", "🔍 谷歌"),
-    ("GoogleCN", "GoogleCN.list", "🎯 直连"),
-    ("SteamCN", "Ruleset/SteamCN.list", "🎯 直连"),
-    ("Bing", "Bing.list", "Ⓜ️ 微软"),
-    ("OneDrive", "OneDrive.list", "Ⓜ️ 微软"),
-    ("Microsoft", "Microsoft.list", "Ⓜ️ 微软"),
-    ("Apple", "Apple.list", "🍎 苹果"),
-    ("Telegram", "Telegram.list", "🚀 节点选择"),
-    ("AI", "Ruleset/AI.list", "🤖 AI"),
-    ("OpenAi", "Ruleset/OpenAi.list", "🤖 AI"),
-    ("NetEaseMusic", "Ruleset/NetEaseMusic.list", "🎯 直连"),
-    ("Epic", "Ruleset/Epic.list", "🎮 游戏"),
-    ("Origin", "Ruleset/Origin.list", "🎮 游戏"),
-    ("Sony", "Ruleset/Sony.list", "🎮 游戏"),
-    ("Steam", "Ruleset/Steam.list", "🎮 游戏"),
-    ("Nintendo", "Ruleset/Nintendo.list", "🎮 游戏"),
-    ("YouTube", "Ruleset/YouTube.list", "🎬 流媒体"),
-    ("Netflix", "Ruleset/Netflix.list", "🎬 流媒体"),
-    ("Bahamut", "Ruleset/Bahamut.list", "🎬 流媒体"),
-    ("BilibiliHMT", "Ruleset/BilibiliHMT.list", "📺 B站"),
-    ("Bilibili", "Ruleset/Bilibili.list", "📺 B站"),
-    ("ChinaMedia", "ChinaMedia.list", "🎯 直连"),
-    ("ProxyMedia", "ProxyMedia.list", "🎬 流媒体"),
-    ("ProxyGFWlist", "ProxyGFWlist.list", "🚀 节点选择"),
-    ("ChinaDomain", "ChinaDomain.list", "🎯 直连"),
-    ("ChinaCompanyIp", "ChinaCompanyIp.list", "🎯 直连"),
-    ("Download", "Download.list", "🎯 直连"),
+    ("UnBan", "UnBan.list", "国内直连"),
+    ("BanAD", "BanAD.list", "AdBlock"),
+    ("BanProgramAD", "BanProgramAD.list", "AdBlock"),
+    ("GoogleFCM", "Ruleset/GoogleFCM.list", "Google"),
+    ("GoogleCN", "GoogleCN.list", "国内直连"),
+    ("SteamCN", "Ruleset/SteamCN.list", "国内直连"),
+    ("Bing", "Bing.list", "Microsoft"),
+    ("OneDrive", "OneDrive.list", "Microsoft"),
+    ("Microsoft", "Microsoft.list", "Microsoft"),
+    ("Apple", "Apple.list", "Apple"),
+    ("Telegram", "Telegram.list", "默认代理"),
+    ("AI", "Ruleset/AI.list", "AI"),
+    ("OpenAi", "Ruleset/OpenAi.list", "AI"),
+    ("NetEaseMusic", "Ruleset/NetEaseMusic.list", "国内直连"),
+    ("Epic", "Ruleset/Epic.list", "游戏平台"),
+    ("Origin", "Ruleset/Origin.list", "游戏平台"),
+    ("Sony", "Ruleset/Sony.list", "游戏平台"),
+    ("Steam", "Ruleset/Steam.list", "游戏平台"),
+    ("Nintendo", "Ruleset/Nintendo.list", "游戏平台"),
+    ("YouTube", "Ruleset/YouTube.list", "YouTube"),
+    ("Netflix", "Ruleset/Netflix.list", "Netflix"),
+    ("Bahamut", "Ruleset/Bahamut.list", "默认代理"),
+    ("BilibiliHMT", "Ruleset/BilibiliHMT.list", "Bilibili"),
+    ("Bilibili", "Ruleset/Bilibili.list", "Bilibili"),
+    ("ChinaMedia", "ChinaMedia.list", "国内直连"),
+    ("ProxyMedia", "ProxyMedia.list", "默认代理"),
+    ("ProxyGFWlist", "ProxyGFWlist.list", "默认代理"),
+    ("ChinaDomain", "ChinaDomain.list", "国内直连"),
+    ("ChinaCompanyIp", "ChinaCompanyIp.list", "国内直连"),
+    ("Download", "Download.list", "国内直连"),
 ]
-DIRECT_GROUPS = {"DIRECT", "🎯 直连", "📺 B站", "Ⓜ️ 微软", "🍎 苹果"}
+DIRECT_GROUPS = {"DIRECT", "游戏下载", "国内直连", "Bilibili", "Microsoft", "Apple"}
 REVIEW = build.ROOT / "src" / "legacy-review.yaml"
 
 
 def outcome(group: str | None) -> str:
     if group is None:
         return "按IP"
-    if group == "🛑 广告":
+    if group == "AdBlock":
         return "拦截"
     return "直连" if group in DIRECT_GROUPS else "代理"
 
@@ -117,7 +117,7 @@ def compute(cache: dict[str, list[str]] | None = None, table=None):
             old_o, new_o = outcome(group), outcome(new_group)
             if old_o != new_o:
                 diffs.append({"list": name, "entry": ("+." if kind == "suffix" else "") + host,
-                              "old": group, "new": new_group or "（未命中，按 IP / 漏网之鱼）",
+                              "old": group, "new": new_group or "（未命中，按 IP / 默认代理）",
                               "new_set": new_set or "-", "change": f"{old_o}→{new_o}"})
     return diffs, stats
 

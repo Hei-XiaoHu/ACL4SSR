@@ -27,7 +27,7 @@ from pathlib import Path
 import yaml
 
 import build
-from . import dns, quic
+from . import dns
 from .routing_cases import FIXTURE, connection_cases
 from .runtime import address, free_port, from_port, log_reader, recv_exact, socks_reply, stop_mihomo, warmup
 
@@ -39,7 +39,7 @@ def config(dns_port: int, sink_port: int, socks_port: int) -> dict:
         if spec["behavior"] == "classical":
             rows = [build.classical_line(r) for r in local]
         else:
-            rows = [r for r in local if not (name == "quic-exempt" and r.endswith(".invalid"))]
+            rows = local
         rows += FIXTURE.get(name, [])
         if not rows:
             rows = ["192.0.2.254/32"] if spec["behavior"] == "ipcidr" else ["unused.invalid"]
@@ -84,38 +84,37 @@ def assert_outputs():
     for target in build.TARGETS:
         rules = build.rules(target)
         assert all("RULE-SET,unban," not in rule for rule in rules), target
-        ad_index = rules.index("RULE-SET,ads,🛑 广告")
-        assert rules.index("RULE-SET,ai-essential,🤖 AI") < ad_index, target
-        assert rules.index("RULE-SET,auth,🚀 节点选择") < ad_index, target
-        assert rules.index("RULE-SET,ai,🤖 AI") > ad_index, target
-        assert rules.index("RULE-SET,telemetry,🛑 广告") < ad_index, target
+        ad_index = rules.index("RULE-SET,adblock-domain,AdBlock")
+        assert rules.index("RULE-SET,ai-function-domain,AI") < ad_index, target
+        assert rules.index("RULE-SET,captcha-domain,默认代理") < ad_index, target
+        assert rules.index("RULE-SET,ai-domain,AI") > ad_index, target
         order = [r.split(",")[1] for r in rules if r.startswith("RULE-SET,")]
         # Steam CM 先于 direct；下载直连先于游戏平台/微软；苹果先于 direct；游戏先于流媒体；YouTube 先于谷歌
-        for before, after in (("game-proxy", "direct"), ("direct", "games"), ("direct", "microsoft"),
-                              ("apple", "direct"), ("bilibili", "direct"), ("games", "media"),
-                              ("media", "google"), ("ai", "google"), ("ai", "microsoft"), ("proxy", "microsoft")):
+        for before, after in (("steam-domain", "direct-domain"), ("direct-domain", "game-platform-domain"), ("direct-domain", "microsoft-domain"),
+                              ("apple-domain", "direct-domain"), ("bilibili-domain", "direct-domain"), ("game-download-domain", "steam-domain"),
+                              ("youtube-domain", "google-domain"), ("ai-domain", "google-domain"), ("ai-domain", "microsoft-domain"), ("github-domain", "microsoft-domain")):
             assert order.index(before) < order.index(after), (target, before, after)
-        quic.assert_rule(target, rules)
-        # 🐟 只接真正未命中的流量：已知国外直接走节点选择，兜底 MATCH 才到漏网之鱼
-        assert [r for r in rules if r.endswith(",🐟 漏网之鱼")] == ["MATCH,🐟 漏网之鱼"], target
-    # BT 进程直连：只出现在 mihomo，排在遥测/QUIC/广告之前，固定 DIRECT；Stash 没有进程规则
+        assert not any("DST-PORT,443" in r or "PROTOCOL,QUIC" in r for r in rules)
+        assert rules.index("DOMAIN-SUFFIX,azurewebsites.net,默认代理") < rules.index("RULE-SET,microsoft-domain,Microsoft")
+        assert rules[-3:] == ["RULE-SET,relay-ip,DIRECT", "RULE-SET,cn-ip,国内直连", "MATCH,默认代理"]
+    # BT 进程直连：只出现在 mihomo，排在广告之前，固定 DIRECT；Stash 没有进程规则
     meta_rules, stash_rules = build.rules("meta"), build.rules("stash")
-    assert meta_rules.index("RULE-SET,bt,DIRECT") < meta_rules.index("RULE-SET,telemetry,🛑 广告")
-    assert not any(",bt," in r for r in stash_rules) and "bt" not in build.providers("stash")
-    assert build.providers("meta")["bt"]["behavior"] == "classical"
-    # Stash：规则与 mihomo 逐条相同，只差 DoH 端点 IP 绑定、QUIC 协议判断和 bt 进程规则；规则集下载同一份文件
+    assert meta_rules.index("RULE-SET,bt-process,DIRECT") < meta_rules.index("RULE-SET,adblock-domain,AdBlock")
+    assert not any(",bt-process," in r for r in stash_rules) and "bt-process" not in build.providers("stash")
+    assert build.providers("meta")["bt-process"]["behavior"] == "classical"
+    # Stash：规则与 mihomo 逐条相同，只差 DoH 端点 IP 绑定和 bt 进程规则；规则集下载同一份文件
     dns_pins = [r for r in stash_rules if r.startswith("IP-CIDR,") and r.endswith(f",{build.DNS_GROUP},no-resolve")]
     assert len(dns_pins) == len(build.S["dns_remote"]) and stash_rules[:len(dns_pins)] == dns_pins
-    expect = [r.replace("(DST-PORT,443)", "(PROTOCOL,QUIC)") for r in meta_rules if ",bt," not in r]
+    expect = [r for r in meta_rules if ",bt-process," not in r]
     assert stash_rules[len(dns_pins):] == expect, "Stash 规则与 mihomo 不一致"
     assert not any("GEOSITE" in r or "GEOIP" in r for r in stash_rules)
     meta_prov, stash_prov = build.providers("meta"), build.providers("stash")
-    assert set(stash_prov) == set(meta_prov) - {"bt"}
+    assert set(stash_prov) == set(meta_prov) - {"bt-process"}
     assert all(stash_prov[n] == meta_prov[n] for n in stash_prov)
-    essential = build.local_rows("ai-essential")
-    assert "+.sift.com" in essential and "+.siftscience.com" in essential
-    assert "+.claude.app" in build.local_rows("ai")
-    print("✓ mihomo / Stash / 国外覆写 DNS、STUN、白名单、Claude 与游戏优先级、漏网之鱼仅兜底", flush=True)
+    essential = build.local_rows("ai-function-domain")
+    assert set(essential) == {"api.statsig.com", "statsigapi.net", "featuregates.org", "featureassets.org", "assetsconfigcdn.org"}
+    assert "+.claude.app" in build.local_rows("ai-domain")
+    print("✓ mihomo / Stash / 国外覆写 DNS、STUN、白名单、Claude 与游戏优先级、中转及默认代理兜底", flush=True)
 
 
 def check_connections(cases, socks_port, await_line):
@@ -143,7 +142,7 @@ def check_connections(cases, socks_port, await_line):
                               and from_port(line, source_port)
                               and destination in line
                               and "match " in line, retry=retry)
-            if expected_rule in ("AND", "Match"):
+            if expected_rule in ("DomainSuffix", "Match"):
                 matched = bool(re.search(rf"match {expected_rule}(?:[/ ()]|$)", line))
             else:
                 matched = f"match RuleSet({expected_rule})" in line or f"match RuleSet/{expected_rule}" in line
@@ -159,7 +158,7 @@ def check_connections(cases, socks_port, await_line):
 def check_bt(tmp, socks_port, await_line):
     # Linux 下用改名的 Python 解释器模拟 BT 进程。
     if sys.platform.startswith("linux"):
-        bt_name = next(r[8:] for r in build.local_rows("bt") if r.startswith("process:") and "." not in r)
+        bt_name = next(r[8:] for r in build.local_rows("bt-process") if r.startswith("process:") and "." not in r)
         fake = Path(tmp) / bt_name
         shutil.copy2(os.path.realpath(sys.executable), fake)
         client = (
@@ -177,7 +176,7 @@ def check_bt(tmp, socks_port, await_line):
             line = await_line(lambda log: from_port(log, src) and "203.0.113.20:6881" in log)
             # 隔离环境中 UID 为 0 时，内核可能只打印进程名。
             process = re.search(rf":{src}\({re.escape(bt_name)}(?:,[^)]*)?\) -->", line)
-            if not process or "match RuleSet(bt)" not in line or "_audit_direct" not in line:
+            if not process or "match RuleSet(bt-process)" not in line or "_audit_direct" not in line:
                 raise AssertionError(f"BT 进程 {bt_name} 期望 bt → DIRECT\n{line}")
             print(f"✓ TCP 进程 {bt_name} → 203.0.113.20:6881 → bt / DIRECT", flush=True)
         finally:

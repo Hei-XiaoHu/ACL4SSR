@@ -7,7 +7,7 @@
 
 输出（dist/，mihomo 与 Stash 共用同一目录）：
   mihomo/<集合>.mrs     domain / ipcidr（mihomo convert-ruleset 转换）
-  mihomo/<集合>.yaml    classical（含正则的 local-direct，按进程名的 bt）
+  mihomo/<集合>.yaml    classical（游戏下载正则与 BT 进程）
   manifest.json         每个集合的条目数、来源与内容指纹，供下次比较
 失败（退出码 1，不应发布）：spec 自检失败；任一上游下载/解析失败；某集合或某上游条目数比上一版少 30% 以上；
 本地条目被前面去向不同的集合整体截走或 Claude 域名进入 geosite:cn（tools/checks/upstream.py）；转换失败。
@@ -61,7 +61,10 @@ def _download(url: str) -> str:
 def fetch(src: str) -> list[str]:
     url, plain = source_url(src)
     body = _download(url)
-    if url.endswith((".yaml", ".yml")):
+    if src == "github-actions":
+        rows = [host for host in json.loads(body)["domains"]["actions"]
+                if re.fullmatch(r"productionresultssa[0-9]+\.blob\.core\.windows\.net", host)]
+    elif url.endswith((".yaml", ".yml")):
         rows = yaml.safe_load(body).get("payload") or []
     else:
         rows = [line.strip() for line in body.splitlines()
@@ -189,8 +192,9 @@ class DomainMatcher:
 
 def route_table(sets: dict[str, list[str]]) -> list[tuple[str, str, DomainMatcher]]:
     """按 spec 顺序排列的 (集合, 去向, 匹配器)，只含有去向的域名/classical 集合。"""
-    return [(item["name"], item["to"], DomainMatcher(sets[item["name"]])) for item in build.S["sets"]
-            if isinstance(item, dict) and item.get("to") and item["name"] in sets
+    domains = {**sets, **{n: build.local_rows(n) for n, item in build.SETS.items() if "suffix" in item}}
+    return [(item["name"], item["to"], DomainMatcher(domains[item["name"]])) for item in build.S["sets"]
+            if isinstance(item, dict) and item.get("to") and item["name"] in domains
             and build.set_type(item["name"]) != "ip"]
 
 
@@ -251,7 +255,7 @@ def conflicts(cache: dict, target: str = "meta"):
     """列出排序后可能改变去向的条目：后面集合的条目被前面不同去向的集合覆盖。"""
     order = [item["name"] for item in build.S["sets"]
              if isinstance(item, dict) and item.get("to") and build.set_type(item["name"]) == "domain"
-             and build.has_provider(item["name"], target)]
+             and ("suffix" in item or build.has_provider(item["name"], target))]
     per_source = {}
     for name in order:
         for src in ["local", *build.sources(name, target)]:
@@ -299,7 +303,17 @@ def main() -> int:
         "upstream_counts": {src: len(rows) for src, rows in cache.items()},
     }
     if args.previous and args.previous.exists() and args.previous.stat().st_size:
-        problems = check_shrink(manifest, json.loads(args.previous.read_text(encoding="utf-8")))
+        previous = json.loads(args.previous.read_text(encoding="utf-8"))
+        # v2fly #4537：仅在分拆后可逐条还原旧版 64 条清单时迁移基线。
+        # 新版 manifest 继续分别记录、校验两个真实上游的数量。
+        counts = previous.get("upstream_counts", {})
+        if counts.get("geosite:github") == 64 and "github-actions" not in counts:
+            migrated = {f"productionresultssa{i}.blob.core.windows.net" for i in range(20)}
+            original = set(cache["geosite:github"]) | (migrated & set(cache["github-actions"]))
+            digest = hashlib.sha256("\n".join(sorted(original)).encode()).hexdigest()
+            if digest == "c054d358e0ae0d07f18a48e6da19c6ac1d5d193a20e7520d54226509ab662c9a":
+                counts["geosite:github"] -= len(migrated)
+        problems = check_shrink(manifest, previous)
         if problems:
             print("条目数异常减少，本次不发布：\n" + "\n".join(problems))
             return 1

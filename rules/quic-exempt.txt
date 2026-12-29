@@ -1,7 +1,0 @@
-# QUIC 豁免 · 与通信语音和 google-cn 合并，只跳过 QUIC 拦截，不改变分流。
-# 格式：example.com 仅匹配该主机，+.example.com 包含它及所有子域名。
-
-# 游戏或应用因 QUIC 拦截无法连接时，在这里补充对应域名。
-
-# 占位条目不可解析，保证列表非空；新增后可保留或删除它。
-quic-exempt.invalid

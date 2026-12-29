@@ -51,14 +51,14 @@ EOF
 | 报告中的情况 | 处理 |
 |---|---|
 | 关注集合「新增」，无 ⚠️ | 已自动进入对应集合，无需操作 |
-| 「新增」带 ⚠️，被 `telemetry` / `ads` 截走 | 确认是遥测/统计 → 预期，无需操作；确认是功能端点 → 放进排在广告前的 `ai-essential.txt`（AI）或 `local-direct.txt`（直连） |
+| 「新增」带 ⚠️，被 `adblock-domain` 截走 | 确认是遥测/统计 → 预期，无需操作；确认是功能端点 → 放进排在广告前的 `ai-function-domain.txt`（AI）或 `direct-exception-domain.txt`（直连） |
 | 「新增」带 ⚠️，被其他服务集合截走 | 判断归属；需要改去向时放进更靠前的本地文件（顺序见 `src/spec.yaml` 的 `sets`） |
-| 「删除」带 ⚠️ | 主机仍在使用 → 加进对应 `rules/*.txt`（下载主机进 `direct.txt`）；已废弃 → 无需操作 |
-| 本地固定清单「待固定」 | 把列出的条目加进对应文件（`geosite:anthropic` 的 Claude 家族域名 → `rules/ai.txt` 并更新该段同步日期；明确的可选遥测 → `rules/telemetry.txt`，spec `pin` 允许写多个集合） |
+| 「删除」带 ⚠️ | 主机仍在使用 → 加进对应 `rules/*.txt`（下载主机进 `game-download-domain.txt`）；已废弃 → 无需操作 |
+| 本地固定清单「待固定」 | 把列出的条目加进对应文件（`geosite:anthropic` 的 Claude 家族域名 → `rules/ai-domain.txt` 并更新该段同步日期；明确的可选遥测 → `rules/adblock-domain.txt`，spec `pin` 允许写多个集合） |
 | 旧 ACL4SSR 未审阅差异 | 采纳 → 加进 `rules/`；不采纳 → 连同理由记入 `src/legacy-review.yaml` |
 | 构建失败：上游下载失败 | 多为临时网络问题，Actions 页面重跑；持续失败再考虑换源 |
 | 构建失败：条目数骤减 | 打开对应上游确认（同一份数据是否仍覆盖常用地址、被删的网段是否还有 BGP 宣告）。确属异常 → 等上游恢复；确属正常删减或换源 → Actions 手动运行「构建并发布规则集」并勾选 `skip_shrink_check` |
-| 构建失败：本地条目被前面的集合截走 | 按日志提示：必需端点挪进 `ai-essential.txt` / `local-direct.txt`，不再需要的删掉 |
+| 构建失败：本地条目被前面的集合截走 | 按日志提示：必需端点挪进 `ai-function-domain.txt` / `direct-exception-domain.txt`，不再需要的删掉 |
 | 构建失败：关键域名分流错误（`checks.rules`） | 看日志中的“实际”命中集合，按上面同样的原则调整 |
 
 判断依据优先级：官方文档 / 官方清单 > v2fly、MetaCubeX 社区数据 > 第三方参考页。

@@ -15,10 +15,10 @@ REMOTE_IP, CHINA_IP, LAN_IP, DIRECT_IP = "203.0.113.8", "116.131.56.103", "127.0
 # DIRECT 解析器选择：测试专用域名经字面 DIRECT 规则真实拨号（答案均为回环，不出公网）
 DIRECT_CASES = [
     (f"{DIRECT_AUDIT}.qq.com", "china", "国内域名 → 国内 policy"),
-    (f"{DIRECT_AUDIT}.steamcontent.com", "direct", "游戏下载 → 国内 direct-nameserver"),
-    (f"{DIRECT_AUDIT}.cdn.ea.com", "direct", "EA 下载 → 国内 direct-nameserver"),
+    (f"{DIRECT_AUDIT}.steamcontent.com", "china", "游戏下载 → 国内 policy"),
+    (f"{DIRECT_AUDIT}.cdn.ea.com", "china", "EA 下载 → 国内 policy"),
     (f"{DIRECT_AUDIT}.unknown.example", "direct", "未知域名直连 → 国内 direct-nameserver"),
-    (f"{DIRECT_AUDIT}.claude.ai", "direct", "若手动把 AI 切 DIRECT：连接本身已直连，解析同样国内"),
+    (f"{DIRECT_AUDIT}.claude.ai", "remote", "显式 AI 策略优先于直连默认解析器"),
 ]
 QUERY_LOG: list[tuple[str, str]] = []  # (DNS 标签, 查询域名)
 QUERY_LOCK = threading.Lock()
@@ -39,7 +39,10 @@ def start_dns(sock: socket.socket, label: str, response_ip: str, audit_ip: str) 
                     QUERY_LOG.append((label, qname))
                 question = packet[12:end]
                 answer = b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x3c\x00\x04"
-                answer += socket.inet_aton(audit_ip if DIRECT_AUDIT in qname else response_ip)
+                ip = audit_ip if DIRECT_AUDIT in qname else response_ip
+                if qname == "relay-audit.heixiaohu.de":
+                    ip = "38.59.229.38"
+                answer += socket.inet_aton(ip)
                 response = packet[:2] + b"\x81\x80\x00\x01\x00\x01\x00\x00\x00\x00"
                 sock.sendto(response + question + answer, peer)
             except (OSError, IndexError):
@@ -107,17 +110,18 @@ def assert_dns_config():
     campus = [item["servers"] for item in build.S["dns_campus"]]
     meta = build.meta_dns()
     stash = build.stash_dns()
-    # mihomo：主 DNS 经 DNS 组；直连默认走国内，保留内网和校园网例外。
+    # mihomo：主 DNS 经默认代理；直连默认走国内，保留内网和校园网例外。
     assert meta["direct-nameserver-follow-policy"]
     assert all(f"#{build.DNS_GROUP}" in server for server in meta["nameserver"])
     assert not _has_china(meta["nameserver"])
     assert meta["direct-nameserver"] == china
     policy = meta["nameserver-policy"]
-    assert policy["rule-set:private"] == system and policy["+.lan"] == system
-    assert list(policy)[-1] == "rule-set:cn" and policy["rule-set:cn"] == china
-    # 关键不变式：policy 不含任何境外条目，DIRECT 未命中时必回到国内 direct-nameserver
-    assert all(v in (system, china, *campus) for v in policy.values()), policy
-    assert sum(v == china for v in policy.values()) == 1
+    assert policy["rule-set:private-domain"] == system and policy["localhost.ptlogin2.qq.com"] == system
+    assert list(policy)[-1] == "rule-set:cn-domain" and policy["rule-set:cn-domain"] == china
+    for name in build.S["dns_china_sets"]:
+        assert policy[f"rule-set:{name}"] == china
+    for name, group in (("youtube", "YouTube"), ("google", "Google"), ("ai", "AI"), ("steam", "游戏平台"), ("game-platform", "游戏平台")):
+        assert policy[f"rule-set:{name}-domain"] == [f"{u}#{group}" for u in build.S["dns_remote"]]
     # 认证页只用校内 DNS；system 会被公共 DNS 的 NXDOMAIN 抢先
     assert policy["portal1.zzu.edu.cn"] == ["202.196.64.1"] and "+.zzu.edu.cn" not in policy
     assert "portal1.zzu.edu.cn" in meta["fake-ip-filter"]
@@ -125,13 +129,14 @@ def assert_dns_config():
     stash_policy = stash["nameserver-policy"]
     assert not _has_china(stash["nameserver"])
     assert stash["proxy-server-nameserver"] == china  # 节点域名国内直连解析（Stash 3.6+）
-    assert all(v in (system, china, *campus) for v in stash_policy.values()), stash_policy
+    assert stash_policy["+.azurewebsites.net"] == build.S["dns_remote"]
+    assert all(v in (system, china, *campus, build.S["dns_remote"]) for v in stash_policy.values()), stash_policy
     assert stash_policy["portal1.zzu.edu.cn"] == ["202.196.64.1"]
-    assert stash_policy["rule-set:private"] == system and stash_policy["+.lan"] == system
+    assert stash_policy["rule-set:private-domain"] == system and stash_policy["localhost.ptlogin2.qq.com"] == system
     # 默认直连的 direct 集合（含游戏下载 CDN）整体走国内 DNS，与分流共用同一规则集
-    assert stash_policy["rule-set:direct"] == china and "direct" in build.providers("stash")
+    assert stash_policy["rule-set:game-download-domain"] == china and "game-download-domain" in build.providers("stash")
     assert not any(k.startswith("+.steam") for k in stash_policy)
-    assert list(stash_policy)[-1] == "rule-set:cn" and stash_policy["rule-set:cn"] == china
+    assert list(stash_policy)[-1] == "rule-set:cn-domain" and stash_policy["rule-set:cn-domain"] == china
     assert not any(key.startswith("geosite:") for key in stash_policy), stash_policy
     for host in ("+.claude.ai", "+.anthropic.com", "+.steamserver.net", "challenges.cloudflare.com"):
         assert host not in stash_policy, host
@@ -149,7 +154,11 @@ def assert_dns_config():
         "nameserver": [f"{server}#{build.DNS_GROUP}" for server in expected["dns"]],
         "proxy-server-nameserver": expected["dns"],
         "direct-nameserver": expected["dns"],
-        "nameserver-policy": {k: v for k, v in policy.items() if v == system},
+        "nameserver-policy": {
+            k: (v if v == system else expected["dns"] if v == china else
+                [f"{u}#{v[0].split('#')[1]}" for u in expected["dns"]])
+            for k, v in policy.items() if v not in campus
+        },
     }
     assert any(s.startswith("tls://") for s in od["nameserver"]) and any(s.startswith("https://") for s in od["nameserver"])
     assert not any("#" in s for s in od["direct-nameserver"] + od["proxy-server-nameserver"])
@@ -176,7 +185,8 @@ def configure(cfg, dns_port, china_dns, lan_dns, direct_dns):
         elif servers == build.S["dns_china"]:
             policy[key] = china_server
         else:
-            raise AssertionError(f"policy 出现非国内/非 system 条目: {key}")
+            assert all("#" in server for server in servers)
+            policy[key] = cfg["dns"]["nameserver"]
     meta_dns = build.meta_dns()
     cfg["dns"].update({
         "listen": f"127.0.0.1:{dns_port}",
@@ -206,13 +216,16 @@ def assert_no_leaks(cases):
     # mihomo 对 UDP 域名目标固定先在本地解析（NAT 映射），按主解析器 policy 选服务器：
     # 国内域名 → 国内，内网 → system，其余只能是境外。
     udp_allowed = {"gchat.qpic.qq.com": {"china"}, "router.lan": {"system"}}
+    for host in ("a.dl.playstation.net", "steampipe.akamaized.net", "cache10-hkg1.steamcontent.com",
+                 "www.apple.com", "update.microsoft.com"):
+        udp_allowed[host] = {"china"}
     domains = {(h, r) for n, h, _, r, _ in cases if not is_ip(h)}
     for host, rule in sorted(domains):
         seen = queried(host)
         if host in udp_hosts:
             allowed = udp_allowed.get(host, {"remote"})
             assert seen <= allowed, (host, seen, f"UDP 本地解析只允许 {allowed}")
-        elif rule == "Match":
+        elif rule in ("Match", "relay-ip"):
             # L2：未命中任何域名规则，为国内 IP 规则解析一次，只能发往境外 DNS
             assert seen == {"remote"}, (host, seen, "未知域名只能发给境外 DNS")
         else:
@@ -220,9 +233,9 @@ def assert_no_leaks(cases):
             assert not seen, (host, seen, "走代理/已命中的域名不应在本地解析")
     with QUERY_LOCK:
         china_seen = {name for label, name in QUERY_LOG if label == "china"}
-    assert china_seen == {"gchat.qpic.qq.com"}, china_seen
+    assert china_seen == {h for h in udp_hosts if udp_allowed.get(h) == {"china"}}, china_seen
     print(f"✓ DNS 泄露 L1/L2：{len(domains)} 个域名；TCP 命中规则者本地零查询，"
-          f"未知域名与 UDP 只查境外；国内 DNS 只见过国内域名", flush=True)
+          f"未知域名只查境外；UDP 按域名策略解析", flush=True)
 
 
 def assert_direct(socks_port):
@@ -247,15 +260,13 @@ def assert_resolvers(dns_port):
     expectations = [
         (REMOTE_IP, "境外", [
             "claude.ai", "platform.claude.com", "claude.app", "api.anthropic.com",
-            "cdn.sift.com", "challenges.cloudflare.com", "onedrive.live.com",
+            "cdn.sift.com", "challenges.cloudflare.com", "example-app.azurewebsites.net",
             "chromewebstore.google.com", "api.battle.net", "www.disneyplus.com",
-            "cmp1-hkg1.steamserver.net", "cache10-hkg1.steamcontent.com", "never-seen.example",
+            "cmp1-hkg1.steamserver.net", "services.googleapis.cn", "acm.org", "never-seen.example",
         ]),
-        # cn 含少量国外站（acm.org 等）与 .cn 谷歌域名：它们已被前置规则分到代理，
-        # 上面的 L1 已证明代理连接不会在本地解析，因此这里的国内答案不会被使用。
         (CHINA_IP, "国内", [
-            "gchat.qpic.qq.com", "www.baidu.cn", "www.nintendoswitch.cn",
-            "services.googleapis.cn", "acm.org",
+            "onedrive.live.com", "api.onedrive.com", "gchat.qpic.qq.com", "www.baidu.cn", "www.nintendoswitch.cn",
+            "cache10-hkg1.steamcontent.com",
         ]),
         (LAN_IP, "内网 system / 校内 DNS", ["nas.lan", "router.home.arpa", "portal2.zzu.edu.cn"]),
     ]

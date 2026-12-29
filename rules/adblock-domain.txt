@@ -1,4 +1,4 @@
-# 🛑 广告 · Claude 可选遥测和错误报告，先于 AI 规则拦截。
+# AdBlock · Claude 可选遥测和错误报告，先于 AI 规则拦截。
 # 格式：example.com 仅匹配该主机，+.example.com 包含它及所有子域名。
 
 # 这些主机由供应商共用，其他应用向它们上报也会被拦截。
@@ -27,7 +27,7 @@ http-intake.logs.ddog-gov.com
 +.ingest.sentry.io
 +.ingest.us.sentry.io
 +.ingest.de.sentry.io
-# Statsig 事件上报：featureassets.org DNS TXT 中的 e= 主机（功能开关 i= 主机在 ai-essential.txt 放行）
+# Statsig 事件上报：featureassets.org DNS TXT 中的 e= 主机（功能开关 i= 主机在 ai-function-domain.txt 放行）
 events.statsigapi.net
 prodregistryv2.org
 beyondwickedmapping.org

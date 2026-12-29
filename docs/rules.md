@@ -4,24 +4,16 @@
 
 ## 本地规则文件
 
-每行一条，`#` 开头为注释。`example.com` 只匹配该主机，`+.example.com` 同时匹配它和所有子域名。优先写精确主机，不要把共享 CDN 的整个后缀划给单个服务。
+[规则目录](../rules)内文件名与 spec 的集合名相同，扩展名为 .txt。每行一条，# 开头为注释。
 
-| 文件 | 去向 | 适用范围 |
+| 类型 | 格式 | 示例集合 |
 |---|---|---|
-| [local-direct.txt](../rules/local-direct.txt) | 🎯 直连 | 必须先于广告放行的功能端点，如一键登录、易盾；支持 `regex:` |
-| [bt.txt](../rules/bt.txt) | DIRECT | BT/PT 进程名，如 `process:qbittorrent.exe`。仅 mihomo，需 TUN 接管流量 |
-| [telemetry.txt](../rules/telemetry.txt) | 🛑 广告 | Claude 可选遥测、Statsig 事件上报 |
-| [ai-essential.txt](../rules/ai-essential.txt) | 🤖 AI | 必须先于广告放行的 Claude 核心端点、Sift、Statsig 功能开关 |
-| [auth.txt](../rules/auth.txt) | 🚀 节点选择 | 多站共用的 Cloudflare / Arkose 验证码，先于广告 |
-| [ai.txt](../rules/ai.txt) | 🤖 AI | Claude 家族域名与其他 AI 补充，仍接受广告检查 |
-| [ai-ip.txt](../rules/ai-ip.txt) | 🤖 AI | 已核实的 Anthropic 自有 IP 网段，使用 CIDR |
-| [game-proxy.txt](../rules/game-proxy.txt) | 🎮 游戏 | Steam CM 等需要先于国内游戏集合匹配的主机 |
-| [bilibili.txt](../rules/bilibili.txt) | 📺 B站 | B站国际版、港澳台视频 CDN |
-| [direct.txt](../rules/direct.txt) | 🎯 直连 | 游戏下载 CDN、群晖 DDNS、TeamViewer 等直连补充 |
-| [proxy.txt](../rules/proxy.txt) | 🚀 节点选择 | 会被后续默认直连组或 `cn` 截走的代理域名 |
-| [quic-exempt.txt](../rules/quic-exempt.txt) | 不改去向 | 为受 QUIC 拦截影响的游戏或应用添加豁免 |
+| 域名 | 精确主机或 +. 后缀 | direct-exception-domain、captcha-domain、ai-function-domain、ai-domain、adblock-domain |
+| IP | CIDR | anthropic-ip、relay-ip |
+| 进程 | process: 后接小写进程名 | bt-process（仅 mihomo） |
+| 正则 | regex: 后接完整域名表达式 | game-download-regex |
 
-`rules/` 只能放与集合对应的 `.txt`。修改条目后运行 `python3 tools/verify.py`；修改了 `src/spec.yaml` 时先运行 `python3 tools/build.py`。
+游戏内容域名进 game-download-domain，Steam CM 进 steam-domain。国际 Azure 托管后缀在 spec 中内联，其他特殊直连服务进 direct-domain。各组优先级见[分流说明](routing.md)。
 
 ## 构建与发布
 
@@ -34,7 +26,7 @@
 - 本地条目被更靠前且去向不同的集合整体覆盖，或需要保持境外归属的 AI 相关条目被 `geosite:cn` 收录。
 - 用新规则集实测时，关键域名没有命中预期集合或策略组。
 
-内容未变时跳过发布。内容有变时覆盖 `rules` 分支，不保留历史。mihomo 和 Stash 从同一 `mihomo/` 目录下载，Stash 不使用 `bt`。
+内容未变时跳过发布。内容有变时覆盖 `rules` 分支，不保留历史。mihomo 和 Stash 从同一 `mihomo/` 目录下载，Stash 不使用 `bt-process`。
 
 ## 生效延迟
 
@@ -45,7 +37,7 @@ jsDelivr 对分支地址的缓存最长约 12 小时。发布后会尝试刷新�
 [报告工作流](../.github/workflows/weekly.yml) 每周一北京时间 05:00 更新固定 issue。基准与历史报告保存在 `report` 分支。报告包含：
 
 - `watch`：游戏下载和 AI 上游集合的增删。⚠️ 表示实际去向与预期不同。
-- `pin`：应固定到本地但尚未覆盖的条目。Anthropic 的功能域名和遥测分别由 `ai`、`telemetry` 覆盖。
+- `pin`：应固定到本地但尚未覆盖的条目。Anthropic 的功能域名和遥测分别由 `ai-domain`、`adblock-domain` 覆盖。
 - 旧 ACL4SSR 列表中尚未审阅的去向差异。已确认的差异及理由记录在 [legacy-review.yaml](../src/legacy-review.yaml)。
 
 有待处理条目时，工作流会追加评论并重新打开 issue。用 `python3 tools/weekly_report.py --preview` 预览最新结果，不写入远端。

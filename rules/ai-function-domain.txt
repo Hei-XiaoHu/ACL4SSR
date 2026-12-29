@@ -1,0 +1,6 @@
+# 仅功能初始化；事件上报由 adblock-domain 拦截。
+featuregates.org
+featureassets.org
+assetsconfigcdn.org
+api.statsig.com
+statsigapi.net

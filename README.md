@@ -1,55 +1,58 @@
-# ACL4SSR · Hei-XiaoHu 自用版
+# ACL4SSR · Hei-XiaoHu
 
-mihomo 和 Stash 共用一套分流规则。国内服务和游戏下载默认直连，AI、流媒体与游戏商店可分别选节点，广告和可选遥测默认拦截。
+适用于 **mihomo** 与 **Stash** 的分流配置和规则集。国内服务及游戏下载默认直连，境外服务按应用选择代理节点。两端共用规则数据，按内核能力分别生成配置。
 
-## 选择配置
+[配置选择](#配置选择) · [游戏专版](#游戏专版) · [分流与 DNS](docs/routing.md) · [客户端覆写](Clash/override/README.md) · [更新记录](docs/config-updates.md)
 
-**已有订阅的用户**直接在客户端导入或刷新订阅。下面是订阅转换和服务端使用的模板，不含节点，不能代替订阅链接。
+## 配置选择
 
-| 客户端 | subconverter 远程配置 | Xboard 订阅模板 |
+以下文件是订阅转换和服务端模板，**不包含代理节点**。已有成品订阅时，直接在客户端导入或刷新订阅即可。
+
+| 版本 | 适用场景 | 远程配置（subconverter） | Xboard 模板 |
+|---|---|---|---|
+| mihomo 标准版 | Clash Party、CMFA、FlClash 等 | [标准版 INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini) | [Clash Meta](xboard/custom.clashmeta.yaml) |
+| mihomo 游戏版 | Windows · ProxiFyre 按进程分流 | [游戏版 INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus_Game.ini) | — |
+| Stash | iOS 3.6+、macOS 4.3+ | [Stash INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus_Stash.ini) | [Stash](xboard/custom.stash.yaml) |
+
+- **订阅转换**：将对应 INI 的链接填入「远程配置」。转换器会自动加载[配套底包](Clash/customBaseConfigs/)，无需单独导入。
+- **Xboard 部署**：`clash`、`clashmeta` 使用 mihomo 模板，`stash` 使用 Stash 模板。详见 [Xboard 部署说明](xboard/README.md)。
+- **本机代理**：mihomo 使用混合端口 `7897`，支持 HTTP 和 SOCKS5。请检查客户端是否另行覆盖端口或 DNS。
+
+## 游戏专版
+
+游戏版在标准版基础上增加两个本机 SOCKS5 入口和两个独立的选点组。其余规则、DNS 和通用端口与标准版一致。
+
+| ProxiFyre 代理地址 | 策略组 | 初始出口 |
 |---|---|---|
-| Clash Party、Clash Meta for Android、FlClash | [mihomo INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini) | [custom.clashmeta.yaml](xboard/custom.clashmeta.yaml) |
-| Stash（iOS 3.6+ / macOS 4.3+） | [Stash INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus_Stash.ini) | [custom.stash.yaml](xboard/custom.stash.yaml) |
+| `127.0.0.1:7898` | 国内游戏 | DIRECT |
+| `127.0.0.1:7899` | 国外游戏 | 默认代理 |
 
-- **subconverter**：复制对应 INI 的链接，填入转换器的「远程配置」。转换器会自动读取[配套底包](Clash/customBaseConfigs/)，无需单独导入。
-- **Xboard**：`clashmeta` 和 `clash` 使用 mihomo 模板，`stash` 使用 Stash 模板。见 [Xboard 部署与兼容性](xboard/README.md)。
+在 ProxiFyre 中将游戏进程分配至对应入口，再在客户端选择节点。两个入口均支持 TCP 和 UDP，仅监听本机。**指定入口的流量直接使用对应组**，不再按普通分流规则选择出口。若希望下载继续直连，请勿将下载进程一并绑定到代理入口。
 
-## 常用调整
+## 日常分流
 
-| 需求 | 操作 |
+| 用途 | 配置说明 |
 |---|---|
-| 固定代理出口 | 在 🚀 节点选择 中手选节点；默认使用 ♻️ 自动选择 |
-| AI 或流媒体提示地区不支持 | 在 🤖 AI 或 🎬 流媒体 中手选可用节点，自动测速不检查地区限制 |
-| 玩游戏、下载游戏 | 商店、登录、社区和 Steam CM 走 🎮 游戏；下载 CDN 走 🎯 直连 |
-| 看港澳台番剧 | 把 📺 B站 从 DIRECT 切到对应地区节点 |
-| 在海外电脑上使用 Clash Party | 启用[国外模式](Clash/override/README.md#国外模式)，只替换 DNS，不改分流 |
+| 默认出口 | 「默认代理」初始使用「自动选择」，可手动固定节点。自动测速不检查服务地区限制。 |
+| AI 与影音 | AI、YouTube、Netflix、TikTok 等可分别选点。Bilibili 默认直连，可按需切换。 |
+| 游戏服务 | Steam 商店、社区和其他平台共用「游戏平台」；「游戏下载」独立选点，默认直连。 |
+| 微软与苹果 | Microsoft、Apple 默认直连。OneDrive 跟随 Microsoft。 |
+| 广告过滤 | AdBlock 默认拒绝命中的广告及遥测请求。误拦排查见[规则维护](docs/rules.md)。 |
+| 海外网络 | Clash Party 可启用[国外模式](Clash/override/README.md#国外模式)，更换 DNS，不改变分流顺序。 |
 
-**本地覆写**：[指定域名或 IP](Clash/override/pinned-node.js) · [端口隧道](Clash/override/tunnels.js) · [游戏端口](Clash/override/game-ports.js) · [追加节点](Clash/override/local-node.js)。按[覆写说明](Clash/override/README.md)复制到本机，填写后不要公开分享。
+[完整分流说明](docs/routing.md) · [Claude 与遥测处理](docs/claude-routing.md) · [域名或 IP 指定节点](Clash/override/pinned-node.js)
 
-[完整策略组、DNS 和 QUIC](docs/routing.md) · [Claude 分流依据](docs/claude-routing.md) · [配置更新记录](docs/config-updates.md)
+## 更新与维护
 
-## 规则什么时候生效？
+规则集每天北京时间 **04:00** 自动构建，相关源文件变更也会触发构建。jsDelivr 分支缓存可能延迟约 12 小时，详见[版本核对方法](docs/rules.md#生效延迟)。策略组、监听端口或规则集名称变更后，需要刷新整份订阅。
 
-规则集每天北京时间 **04:00** 自动构建，相关源文件变更也会触发构建。客户端通过 jsDelivr 更新，发布后最多约 **12 小时** 才能拿到新版。手动刷新仍无变化时，先[查看 CDN 版本](docs/rules.md#生效延迟)。
+配置源为 [src/spec.yaml](src/spec.yaml)，本地条目位于 [rules/](rules/)。请勿直接编辑生成的 INI、YAML 或自动发布分支。新增规则及处理报告前，请阅读[维护流程](docs/maintenance.md)。
 
-## 项目维护
-
-| 目录 | 用途 |
-|---|---|
-| [Clash/](Clash/) · [xboard/](xboard/) | 对外配置与模板。保留现有路径；只有本地覆写 `.js` 需要手写 |
-| [src/](src/) | [策略组、DNS 与规则顺序](src/spec.yaml)，以及旧版差异审阅记录 |
-| [rules/](rules/) | 本地规则，每个文件对应一个集合。见[文件选择与发布说明](docs/rules.md) |
-| [tools/](tools/) · [tools/checks/](tools/checks/) | 构建、周报、发布确认与各项检查 |
-| [docs/](docs/) · [.github/workflows/](.github/workflows/) | 设计说明、维护流程与自动化任务 |
-
-本地校验需要 Python 3.10+、PyYAML 和 Node.js 18+。首次完整校验可自动下载 mihomo，离线时使用本机或缓存的内核。
+本地校验需要 Python 3.10+、PyYAML 和 Node.js 18+。完整校验可自动下载 mihomo，离线校验需要本机或缓存的内核。
 
 ```bash
-pip install pyyaml
-python3 tools/build.py            # 修改 src/spec.yaml 后重新生成配置
-python3 tools/verify.py           # 推送前完整校验，与 CI 相同
-python3 tools/verify.py --offline # 只检查本地配置、覆写、渲染与分流
-python3 tools/after_push.py       # 推送后确认 Actions 和发布结果
+python3 tools/build.py            # 生成配置
+python3 tools/verify.py           # 完整校验，与 CI 一致
+python3 tools/verify.py --offline # 离线校验
+python3 tools/after_push.py       # 推送后确认发布结果
 ```
-
-新增规则或处理每周报告时，按[维护流程](docs/maintenance.md)先核对当前去向，再修改、补测试和记录。不要直接编辑生成的 INI、YAML 或自动发布的分支。

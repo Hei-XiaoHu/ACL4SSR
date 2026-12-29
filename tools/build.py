@@ -58,6 +58,8 @@ def pin_targets(value: str | list[str]) -> list[str]:
 
 def local_rows(name: str) -> list[str]:
     """rules/<name>.txt：每行一条，# 注释；domain 用 x / +.x，classical 另可 regex: / process:，ip 为 CIDR。"""
+    if "suffix" in SETS[name]:
+        return ["+." + SETS[name]["suffix"]]
     path = RULES_DIR / f"{name}.txt"
     if not path.exists():
         return []
@@ -95,7 +97,7 @@ def sources(name: str, target: str) -> list[str]:
 
 
 def has_provider(name: str, target: str) -> bool:
-    return enabled(name, target) and bool(local_rows(name) or sources(name, target))
+    return "suffix" not in SETS[name] and enabled(name, target) and bool(local_rows(name) or sources(name, target))
 
 
 def provider_file(name: str) -> str:
@@ -124,37 +126,6 @@ def providers(target: str) -> dict:
     return out
 
 
-def _logical(kind: str, *children: str) -> str:
-    return f"({kind},({','.join(children)}))"
-
-
-def _any(parts: list[str]) -> str:
-    return parts[0] if len(parts) == 1 else _logical("OR", *parts)
-
-
-def _leaf(name: str, target: str) -> str:
-    """集合在逻辑规则中的条件；IP 集合不额外解析。"""
-    if not has_provider(name, target):
-        sys.exit(f"[{target}] 逻辑规则引用的集合没有任何来源: {name}")
-    return f"(RULE-SET,{name}{',no-resolve' if set_type(name) == 'ip' else ''})"
-
-
-def quic_rule(target: str) -> str:
-    services = [_leaf(n, target) for n in S["quic_reject"] + S["quic_reject_ip"]]
-    # 正向域名白名单是关键：未知目标和纯 IP 不会因缺少 cn 域名而被拒绝。
-    # cn 含“国内 DNS 更优”的国外站；与路由一样，明确的境外归属优先。
-    domestic = _logical("AND", _leaf("cn", target), _logical("NOT", _leaf("foreign", target)))
-    exemptions = _any([_leaf(n, target) for n in S["quic_exempt"]])
-    # Stash 能识别 QUIC 协议，只拦真正的 QUIC（任意端口），游戏自定义 UDP 不受影响；
-    # mihomo 没有协议规则，用 UDP443 近似。
-    transport = "(PROTOCOL,QUIC)" if target == "stash" else "(DST-PORT,443)"
-    expression = _logical(
-        "AND", "(NETWORK,udp)", transport, _any(services),
-        _logical("NOT", domestic), _logical("NOT", _leaf("cn-ip", target)), _logical("NOT", exemptions),
-    )
-    return expression[1:-1] + ",REJECT"
-
-
 def rules(target: str) -> list[str]:
     out = []
     if target == "stash":
@@ -163,10 +134,10 @@ def rules(target: str) -> list[str]:
             ip = re.match(r"https://([\d.]+)/", u).group(1)
             out.append(f"IP-CIDR,{ip}/32,{DNS_GROUP},no-resolve")
     for item in S["sets"]:
-        if item == "quic":
-            out.append(quic_rule(target))
-        elif "match" in item:
+        if "match" in item:
             out.append(f"MATCH,{item['match']}")
+        elif "suffix" in item:
+            out.append(f"DOMAIN-SUFFIX,{item['suffix']},{item['to']}")
         elif item.get("to"):
             name, to = item["name"], item["to"]
             ip_suffix = ",no-resolve" if item.get("no_resolve") and set_type(name) == "ip" else ""
@@ -184,7 +155,7 @@ def xboard_groups() -> list[dict]:
         proxies = [f"/{NODES_RE}/i" if p == "$nodes" else p for p in g["proxies"]]
         if "$nodes" not in g["proxies"]:
             proxies.append("/^$/")  # 不匹配任何节点
-        d = {"name": g["name"], "type": typ}
+        d = {"name": g["name"], "type": typ, "icon": f"{CDN}/{REPO}@master/icons/{g['icon']}.svg"}
         if typ == "url-test":
             d |= {"url": S["test_url"], "interval": S["test_interval"], "tolerance": g.get("tolerance", 50), "lazy": True}
         d["proxies"] = proxies
@@ -192,9 +163,12 @@ def xboard_groups() -> list[dict]:
     return out
 
 
-def ini_groups() -> list[str]:
+def ini_groups(*, gaming: bool = False) -> list[str]:
     out = []
-    for g in S["groups"]:
+    groups = list(S["groups"])
+    if gaming:
+        groups.extend({"name": g["proxy"], "proxies": g["proxies"]} for g in S["game_listeners"])
+    for g in groups:
         typ = g.get("type", "select")
         parts = [f"(?i){NODES_RE}" if p == "$nodes" else f"[]{p}" for p in g["proxies"]]
         line = f"custom_proxy_group={g['name']}`{typ}`" + "`".join(parts)
@@ -208,29 +182,25 @@ def ini_groups() -> list[str]:
 def fake_ip_filter() -> list:
     campus = [domain for item in S["dns_campus"] for domain in item["domains"]]
     ntp = [host.format(i) for host, count in S["fake_ip_ntp_pools"].items() for i in range(1, count + 1)]
-    return list(dict.fromkeys([*S["dns_system_domains"], *campus, *S["fake_ip_filter"], *ntp]))
+    return list(dict.fromkeys([*S["dns_private_domains"], *S["dns_system_domains"], *campus, *S["fake_ip_filter"], *ntp]))
 
 
 def dns_policy(target: str, *, overseas: bool = False) -> dict:
-    """只含“内网 → system”“校园网认证页 → 校内 DNS”与“已知国内 → 国内 DoH”；未命中的域名走主 nameserver（境外）。
-
-    不放任何境外条目：mihomo 的 DIRECT 出站共享本 policy（follow-policy），
-    未命中时回到国内 direct-nameserver，直连下载不会被送去境外 DNS。
-    """
-    policy = {"rule-set:private": ["system"], **{domain: ["system"] for domain in S["dns_system_domains"]}}
-    if overseas:
-        return policy
-    for item in S["dns_campus"]:
-        policy.update({domain: item["servers"] for domain in item["domains"]})
-    china = S["dns_china"]
-    if target == "stash":
-        # Stash 没有 direct-nameserver：默认直连但不在 cn 里的集合整体指定国内 DNS。
-        # rule-set: 引用需 Stash iOS 3.6+ / macOS 4.3+，与分流共用同一份规则集。
-        for item in S["stash_dns_china"]:
-            if not has_provider(item, target) or set_type(item) != "domain":
-                sys.exit(f"stash_dns_china 只能引用 Stash 上有规则集的 domain 集合: {item}")
-            policy[f"rule-set:{item}"] = china
-    policy["rule-set:cn"] = china
+    policy = {"rule-set:private-domain": ["system"], **{domain: ["system"] for domain in S["dns_system_domains"]}}
+    remote = S["overseas"]["dns"] if overseas else S["dns_remote"]
+    if not overseas:
+        for item in S["dns_campus"]:
+            policy.update({domain: item["servers"] for domain in item["domains"]})
+    # 按业务顺序匹配，避免 GitHub 被 Microsoft、YouTube 被 Google 抢先。
+    for name, item in SETS.items():
+        key = f"rule-set:{name}"
+        if "suffix" in item:
+            policy["+." + item["suffix"]] = [f"{u}#{item['to']}" for u in remote] if target == "meta" else remote
+        elif name in S["dns_china_sets"]:
+            policy[key] = remote if overseas else S["dns_china"]
+        elif (target == "meta" and set_type(name) == "domain"
+              and item.get("to") not in (None, "DIRECT", "AdBlock")):
+            policy[key] = [f"{u}#{item['to']}" for u in remote]
     return policy
 
 
@@ -335,7 +305,7 @@ def full_config(target: str, *, with_groups: bool, final: bool) -> list[tuple[st
 
 HDR = {
     "meta": [
-        f"境外查询经 {DNS_GROUP}；国内和直连域名用国内 DNS，内网用系统 DNS。",
+        f"境外业务按组解析，其他境外查询经 {DNS_GROUP}；国内和直连域名用国内 DNS，内网用系统 DNS。",
         "BT 进程直连依赖进程查找，请勿关闭 find-process-mode。",
     ],
     "stash": [
@@ -358,23 +328,35 @@ def xboard(target: str) -> str:
     return yaml_doc(hdr, *full_config(target, with_groups=True, final=True))
 
 
-def base(target: str) -> str:
+GAME_INI = "ACL4SSR_Online_Full_AdblockPlus_Game.ini"
+GAME_BASE = "dns_enhanced_game.yml"
+
+
+def base(target: str, *, gaming: bool = False) -> str:
     hdr = [f"subconverter · {LABEL[target]} 底包", GENERATED,
-           f"配套的 {INI_NAME[target]} 提供策略组和最后的 MATCH 规则。", *HDR[target]]
-    return yaml_doc(hdr, *full_config(target, with_groups=False, final=False))
+           f"配套的 {GAME_INI if gaming else INI_NAME[target]} 提供策略组和最后的 MATCH 规则。", *HDR[target]]
+    sections = full_config(target, with_groups=False, final=False)
+    if gaming:
+        listeners = [
+            {"name": g["name"], "type": "socks", "listen": "127.0.0.1",
+             "port": g["port"], "udp": True, "proxy": g["proxy"]}
+            for g in S["game_listeners"]
+        ]
+        sections.append(("ProxiFyre 专用入口，仅限本机。", _dump({"listeners": listeners})))
+    return yaml_doc(hdr, *sections)
 
 
-def ini(target: str) -> str:
-    base_name = BASE_NAME[target]
+def ini(target: str, *, gaming: bool = False) -> str:
+    base_name = GAME_BASE if gaming else BASE_NAME[target]
     lines = [
         "[custom]",
         f"; ACL4SSR · {LABEL[target]} 策略组与 FINAL 兜底",
         f"; {GENERATED}",
         f"; 分流规则和 DNS 由底包 {base_name} 提供。",
         "",
-        "ruleset=🐟 漏网之鱼,[]FINAL",
+        f"ruleset={S['sets'][-1]['match']},[]FINAL",
         "",
-        *ini_groups(),
+        *ini_groups(gaming=gaming),
         "",
         "enable_rule_generator=true",
         "overwrite_original_rules=false",
@@ -390,7 +372,7 @@ def overseas() -> str:
         "Clash Party · 国外模式（海外电脑）", GENERATED,
         "关闭「控制 DNS 设置」，在订阅的「编辑信息」中启用此覆写。",
         "dns! 整段替换 DNS，保留原有分流规则和策略组。",
-        f"主查询经 {DNS_GROUP}，节点和直连域名用 Cloudflare / Google，内网用系统 DNS。",
+        f"按业务组查询，默认出口为 {DNS_GROUP}，节点和直连域名用 Cloudflare / Google，内网用系统 DNS。",
     ]
     return yaml_doc(hdr, ("", dns_yaml(meta_dns(overseas=True), "dns!")))
 
@@ -400,6 +382,8 @@ def outputs():
         yield f"Clash/config/{INI_NAME[target]}", ini(target)
         yield f"Clash/customBaseConfigs/{BASE_NAME[target]}", base(target)
         yield f"xboard/{XBOARD_NAME[target]}", xboard(target)
+    yield f"Clash/config/{GAME_INI}", ini("meta", gaming=True)
+    yield f"Clash/customBaseConfigs/{GAME_BASE}", base("meta", gaming=True)
     yield "Clash/override/overseas.yaml", overseas()
 
 
@@ -407,7 +391,7 @@ def validate_spec() -> list[str]:
     """spec 与 rules/ 的一致性自检（离线）。返回问题列表，空表示通过。
 
     重点防止“静默失效”：rules/ 下文件名拼错不会被任何集合读取；
-    quic/DNS/watch 列表引用了不存在的集合或来源；去向写错组名。
+    DNS/watch 列表引用了不存在的集合或来源；去向写错组名。
     """
     problems = []
     names = [item["name"] for item in S["sets"] if isinstance(item, dict) and "name" in item]
@@ -425,9 +409,9 @@ def validate_spec() -> list[str]:
                 problems.append(f"策略组 {g['name']} 引用了不存在的成员: {p}")
     if S["dns_group"] not in groups:
         problems.append(f"dns_group 不是已定义的策略组: {S['dns_group']}")
-    markers = [item for item in S["sets"] if not isinstance(item, dict)]
-    if markers != ["quic"]:
-        problems.append(f"sets 中必须恰好有一个 quic 标记: {markers}")
+    for g in S["groups"]:
+        if not (ROOT / "icons" / f"{g['icon']}.svg").is_file():
+            problems.append(f"策略组缺少图标: {g['name']}")
     if not (isinstance(S["sets"][-1], dict) and "match" in S["sets"][-1]):
         problems.append("sets 最后一项必须是 {match: 组名} 兜底")
     for item in S["sets"]:
@@ -448,15 +432,12 @@ def validate_spec() -> list[str]:
                     kind = src.partition(":")[0]
                     if kind not in ("geosite", "geoip") and src not in S["upstream"]:
                         problems.append(f"{item['name']}: 未定义的上游 {src}")
-            if not any(has_provider(item["name"], t) for t in TARGETS):
+            if "suffix" in item:
+                if ("from" in item or (RULES_DIR / f"{item['name']}.txt").exists()
+                        or not re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", item["suffix"])):
+                    problems.append(f"{item['name']}: 内联域名后缀不能混用上游或本地文件，且须为纯域名")
+            elif not any(has_provider(item["name"], t) for t in TARGETS):
                 problems.append(f"{item['name']}: 既没有 rules/{item['name']}.txt 也没有上游来源")
-    for key in ("quic_reject", "quic_reject_ip", "quic_exempt"):
-        for name in S[key]:
-            if name not in SETS:
-                problems.append(f"{key} 引用了不存在的集合: {name}")
-    for name in ("cn", "foreign", "cn-ip"):
-        if name not in SETS:
-            problems.append(f"QUIC 规则依赖的集合缺失: {name}")
     all_sources = {src for n in SETS for t in TARGETS for src in sources(n, t)}
     for src in S["watch"]:
         if src not in all_sources:
@@ -467,9 +448,9 @@ def validate_spec() -> list[str]:
         for name in pin_targets(value):
             if name not in SETS or set_type(name) != "domain":
                 problems.append(f"pin 的目标 {name} 不是域名集合")
-    for item in S["stash_dns_china"]:
-        if item not in SETS:
-            problems.append(f"stash_dns_china 引用了不存在的集合: {item}")
+    for item in S["dns_china_sets"]:
+        if item not in SETS or set_type(item) != "domain":
+            problems.append(f"dns_china_sets 引用了不存在的集合: {item}")
     # 同一条目出现在两个去向不同的本地文件里：后面那条永远不会生效
     seen: dict[str, tuple[str, str]] = {}
     for item in S["sets"]:
