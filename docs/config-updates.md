@@ -2,7 +2,7 @@
 
 ## 2026-12-30 新增 mihomo 海外版
 
-海外 DNS 策略改由独立 INI 和配套底包提供，移除 `Clash/override/overseas.yaml`。原用户请停用此覆写并重新转换海外版订阅。
+海外版默认代理与各业务组首选 DIRECT，保留广告拦截及节点测速。海外 DNS 策略改由独立 INI 和配套底包提供，移除 `Clash/override/overseas.yaml`。原用户请停用此覆写并重新转换海外版订阅。
 
 ## 2026-12-30 统一订阅图标
 

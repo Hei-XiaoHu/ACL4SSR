@@ -11,7 +11,7 @@
 | 版本 | 适用场景 | 远程配置（subconverter） | Xboard 模板 |
 |---|---|---|---|
 | mihomo 标准版 | Clash Party、CMFA、FlClash 等 | [标准版 INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini) | [Clash Meta](xboard/custom.clashmeta.yaml) |
-| mihomo 海外版 | 海外网络，使用 Cloudflare 与 Google DNS | [海外版 INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus_Overseas.ini) | — |
+| mihomo 海外版 | 业务默认直连，使用 Cloudflare 与 Google DNS | [海外版 INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus_Overseas.ini) | — |
 | mihomo 游戏版 | Windows · ProxiFyre 按进程分流 | [游戏版 INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus_Game.ini) | — |
 | Stash | iOS 3.6+、macOS 4.3+ | [Stash INI](https://raw.githubusercontent.com/Hei-XiaoHu/ACL4SSR/master/Clash/config/ACL4SSR_Online_Full_AdblockPlus_Stash.ini) | [Stash](xboard/custom.stash.yaml) |
 
@@ -40,7 +40,7 @@
 | 游戏服务 | Steam 商店、社区和其他平台共用「游戏平台」；「游戏下载」独立选点，默认直连。 |
 | 微软与苹果 | Microsoft、Apple 默认直连。OneDrive 跟随 Microsoft。 |
 | 广告过滤 | AdBlock 默认拒绝命中的广告及遥测请求。误拦排查见[规则维护](docs/rules.md)。 |
-| 海外网络 | 在 Sub-Web 选择「mihomo · 海外版」重新生成订阅，停用旧海外覆写。保留标准版分流和内网解析，不使用校园 DNS。 |
+| 海外网络 | 在 Sub-Web 选择「mihomo · 海外版」重新生成订阅，停用旧海外覆写。默认代理与业务组首选 DIRECT，广告仍拦截。客户端可能保留上次手选的节点。 |
 
 [完整分流说明](docs/routing.md) · [Claude 与遥测处理](docs/claude-routing.md) · [域名或 IP 指定节点](Clash/override/pinned-node.js)
 

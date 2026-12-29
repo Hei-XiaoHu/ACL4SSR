@@ -172,7 +172,13 @@ def main():
         overseas_ini = build.ini("meta", overseas=True)
         assert overseas_ini.endswith("/" + build.OVERSEAS_BASE + "\n")
         overseas = subconverter_render(yaml.safe_load(build.base("meta", overseas=True)), overseas_ini, NODES)
-        assert overseas == {**sub, "dns": build.meta_dns(overseas=True)}
+        expected = copy.deepcopy(sub)
+        expected["dns"] = build.meta_dns(overseas=True)
+        for group in expected["proxy-groups"]:
+            if group["type"] == "select" and group["name"] != "AdBlock":
+                group["proxies"].remove("DIRECT")
+                group["proxies"].insert(0, "DIRECT")
+        assert overseas == expected
         mihomo_test(exe, overseas, "subconverter-overseas", tmp)
         # 测速组只接受真实节点；全过滤的订阅须由订阅端拒绝，不能静默改为 DIRECT。
         for cfg in (xboard_render(meta_tpl, sorted(JUNK)), subconverter_render(base, ini, sorted(JUNK)),

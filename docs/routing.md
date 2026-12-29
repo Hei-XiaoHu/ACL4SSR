@@ -22,7 +22,7 @@ Xboard 和订阅转换共用[本仓库的图标](../icons/)，mihomo 输出 SVG�
 - mihomo 对境外业务按域名集合指定 DoH 出口，其余境外查询走默认代理；国内、默认直连业务及节点域名优先国内 DoH。cn-domain 只参与 DNS，不直接决定路由。
 - 策略是静态映射，切组不自动更换解析器地址。显式策略优先于 direct-nameserver，所以手动切 DIRECT 也可能查询境外 DoH；已交给代理服务器解析的连接由远端决定。缓存不随切组立即刷新。
 - Stash 通过 follow-rule 和 DoH 端点 IP 统一走默认代理，其他访问相同 IP 的流量也受影响。
-- mihomo 海外版仅更换标准版 DNS，保留内网系统解析和业务出口，使用 Cloudflare 与 Google 的 DoH / DoT，不使用校园专用 DNS。
+- mihomo 海外版的默认代理和业务组首选 DIRECT，AdBlock 保持 REJECT，自动选择只测速节点。保留内网系统解析和业务出口，使用 Cloudflare 与 Google 的 DoH / DoT，不使用校园专用 DNS。
 
 ## QUIC
 

@@ -214,14 +214,17 @@ def xboard_groups(target: str) -> list[dict]:
     return out
 
 
-def ini_groups(target: str, *, gaming: bool = False) -> list[str]:
+def ini_groups(target: str, *, gaming: bool = False, overseas: bool = False) -> list[str]:
     out = []
     groups = list(S["groups"])
     if gaming:
         groups.extend({**g, "name": g["proxy"]} for g in S["game_listeners"])
     for g in groups:
         typ = g.get("type", "select")
-        parts = [f"(?i){NODES_RE}" if p == "$nodes" else f"[]{p}" for p in g["proxies"]]
+        proxies = g["proxies"]
+        if overseas and typ == "select" and "$nodes" in proxies:
+            proxies = ["DIRECT", *(p for p in proxies if p != "DIRECT")]
+        parts = [f"(?i){NODES_RE}" if p == "$nodes" else f"[]{p}" for p in proxies]
         # asdlokj1qpi233/subconverter 的 !! 扩展字段；测速地址和时间参数仍放在最后。
         parts.append(f"!!icon={icon_url(g, target)}")
         line = f"custom_proxy_group={g['name']}`{typ}`" + "`".join(parts)
@@ -413,7 +416,7 @@ def ini(target: str, *, gaming: bool = False, overseas: bool = False) -> str:
         "",
         f"ruleset={S['sets'][-1]['match']},[]FINAL",
         "",
-        *ini_groups(target, gaming=gaming),
+        *ini_groups(target, gaming=gaming, overseas=overseas),
         "",
         "enable_rule_generator=true",
         "overwrite_original_rules=false",
