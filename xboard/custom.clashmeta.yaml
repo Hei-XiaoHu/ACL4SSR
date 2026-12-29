@@ -174,7 +174,7 @@ proxies: []
 proxy-groups:
 - name: 默认代理
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/proxy.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/proxy-0f055aec4bd6.png
   proxies:
   - 自动选择
   - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
@@ -182,7 +182,7 @@ proxy-groups:
   - REJECT
 - name: 自动选择
   type: url-test
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/auto.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/auto-9501407bed53.png
   url: https://cp.cloudflare.com/generate_204
   interval: 600
   tolerance: 50
@@ -191,7 +191,7 @@ proxy-groups:
   - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
 - name: AI
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/ai.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/ai-03de34483203.png
   proxies:
   - 默认代理
   - 自动选择
@@ -200,7 +200,7 @@ proxy-groups:
   - REJECT
 - name: Google
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/google.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/google-138375df1cb3.png
   proxies:
   - 默认代理
   - 自动选择
@@ -209,7 +209,7 @@ proxy-groups:
   - REJECT
 - name: Microsoft
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/microsoft.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/microsoft-de42cf07de0c.png
   proxies:
   - DIRECT
   - 默认代理
@@ -218,7 +218,7 @@ proxy-groups:
   - REJECT
 - name: Apple
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/apple.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/apple-1eca6a0179bc.png
   proxies:
   - DIRECT
   - 默认代理
@@ -227,7 +227,7 @@ proxy-groups:
   - REJECT
 - name: YouTube
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/youtube.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/youtube-8444def41023.png
   proxies:
   - 默认代理
   - 自动选择
@@ -236,7 +236,7 @@ proxy-groups:
   - REJECT
 - name: Netflix
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/netflix.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/netflix-fcc9b1e2fcd3.png
   proxies:
   - 默认代理
   - 自动选择
@@ -245,7 +245,7 @@ proxy-groups:
   - REJECT
 - name: Bilibili
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/bilibili.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/bilibili-99b132595e2e.png
   proxies:
   - DIRECT
   - 默认代理
@@ -254,7 +254,7 @@ proxy-groups:
   - REJECT
 - name: TikTok
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/tiktok.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/tiktok-04e6a80b70d3.png
   proxies:
   - 默认代理
   - 自动选择
@@ -263,7 +263,7 @@ proxy-groups:
   - REJECT
 - name: 游戏平台
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/gaming.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/gaming-1e4eb306a670.png
   proxies:
   - 默认代理
   - 自动选择
@@ -272,7 +272,7 @@ proxy-groups:
   - REJECT
 - name: 游戏下载
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/download.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/download-ff79949aeeaf.png
   proxies:
   - DIRECT
   - 默认代理
@@ -281,7 +281,7 @@ proxy-groups:
   - REJECT
 - name: 国内直连
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/direct.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/direct-5a7628a67432.png
   proxies:
   - DIRECT
   - 默认代理
@@ -290,7 +290,7 @@ proxy-groups:
   - REJECT
 - name: AdBlock
   type: select
-  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/adblock.svg
+  icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/png/adblock-ee9fc6badf10.png
   proxies:
   - REJECT
   - DIRECT

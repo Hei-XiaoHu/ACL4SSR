@@ -151,7 +151,7 @@ def main():
     assert_groups(sub, "subconverter-meta")
     stash_base = yaml.safe_load(build.base("stash"))
     assert_groups(subconverter_render(stash_base, build.ini("stash"), NODES), "subconverter-stash")
-    assert all(g["icon"].endswith(".svg") for g in xb["proxy-groups"])
+    assert all(g["icon"].endswith(".png") for g in xb["proxy-groups"])
     assert xb["mixed-port"] == 7897 and not {"port", "socks-port"} & xb.keys()
     assert not xb["ipv6"] and xb["ntp"]["enable"] and not xb["ntp"]["write-to-system"]
     assert xb["proxy-groups"][1]["proxies"] == [p for p in NODES if p not in JUNK]
@@ -170,7 +170,7 @@ def main():
         assert listener["type"] == "socks" and listener["listen"] == "127.0.0.1" and listener["udp"]
         assert listener["port"] == port and listener["proxy"] == group["name"] == name
         assert group["type"] == "select" and group["proxies"][0] == default
-        assert group["icon"].endswith(f"/icons/{listener['name']}.svg")
+        assert re.search(rf"/icons/png/{listener['name']}-[0-9a-f]{{12}}\.png$", group["icon"])
         assert [p for p in group["proxies"] if p in NODES] == [p for p in NODES if p not in JUNK]
     print("✓ 策略组顺序 / 节点筛选 / 双 SOCKS 游戏专版")
 

@@ -8,8 +8,11 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import ipaddress
+import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from textwrap import indent
@@ -147,8 +150,43 @@ def rules(target: str) -> list[str]:
 
 
 # ---------------------------------------------------------------- 策略组
+PNG_DIR = ROOT / "icons" / "png"
+ICON_INDEX = PNG_DIR / "manifest.json"
+ICONS = json.loads(ICON_INDEX.read_text(encoding="utf-8")) if ICON_INDEX.exists() else {}
+
+
+def build_icons(check: bool) -> list[str]:
+    # 只转换变更的原图，避免不同平台渲染器版本导致无关图标的地址变化。
+    changed = []
+    for name in sorted({g["icon"] for g in S["groups"] + S["game_listeners"]}):
+        svg = ROOT / "icons" / f"{name}.svg"
+        source = hashlib.sha256(svg.read_bytes()).hexdigest()
+        entry = ICONS.get(name, {})
+        digest = entry.get("png", "")
+        path = PNG_DIR / f"{name}-{digest[:12]}.png"
+        if entry.get("svg") == source and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+            continue
+        if check:
+            sys.exit(f"图标缺失或已变更：{name}，请运行 python3 tools/build.py")
+        try:
+            data = subprocess.check_output(["rsvg-convert", "-w", "256", "-h", "256", str(svg)])
+        except FileNotFoundError:
+            sys.exit("生成新图标需要 rsvg-convert，请安装 librsvg 后重试")
+        digest = hashlib.sha256(data).hexdigest()
+        path = PNG_DIR / f"{name}-{digest[:12]}.png"
+        PNG_DIR.mkdir(exist_ok=True)
+        path.write_bytes(data)
+        ICONS[name] = {"svg": source, "png": digest}
+        changed.append(str(path.relative_to(ROOT)))
+    if changed:
+        ICON_INDEX.write_text(json.dumps(ICONS, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        changed.append(str(ICON_INDEX.relative_to(ROOT)))
+    return changed
+
+
 def icon_url(group: dict) -> str:
-    return f"{CDN}/{REPO}@master/icons/{group['icon']}.svg"
+    name = group["icon"]
+    return f"{CDN}/{REPO}@master/icons/png/{name}-{ICONS[name]['png'][:12]}.png"
 
 
 def xboard_groups() -> list[dict]:
@@ -475,7 +513,7 @@ def main() -> int:
     if problems:
         print("src/spec.yaml / rules/ 自检失败：\n" + "\n".join(f"  {x}" for x in problems))
         return 1
-    stale = []
+    stale = build_icons(check)
     for rel, text in outputs():
         path = ROOT / rel
         if not rel.endswith(".ini"):

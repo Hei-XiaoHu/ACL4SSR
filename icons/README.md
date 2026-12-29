@@ -1,5 +1,9 @@
 # 策略组图标
 
+SVG 原图保留在本目录，供旧订阅使用。新版订阅统一加载 `png/` 中的 256×256 透明 PNG，文件名附带 PNG 内容的 SHA-256 前 12 位。更新原图后运行 `python3 tools/build.py`，提交新 PNG、`png/manifest.json` 和生成的订阅模板。旧版 PNG 不自动删除。
+
+首次生成或修改原图时需要 `rsvg-convert`（Debian/Ubuntu：`librsvg2-bin`，macOS：`librsvg`）。常规构建和 `--check` 直接核对已提交文件的哈希，无需安装渲染器。
+
 标准版与游戏版共用此目录。图标参考 [Bettbox 托管脚本](https://github.com/appshubcc/Bettbox/blob/HEAD/assets/scripts/managed.js) 的映射，素材取自 [appshubcc/Qure_Style_SVG](https://github.com/appshubcc/Qure_Style_SVG/tree/eefec05e12917b9c1c940ad6b89e69423c2390a3/icon/svg)。原作者 **Koolson / Qure**，整理与重绘来源见[上游第三方说明](https://github.com/appshubcc/Qure_Style_SVG/blob/eefec05e12917b9c1c940ad6b89e69423c2390a3/THIRD_PARTY_NOTICES.md)。本仓库用于个人学习交流，不用于商业盈利。品牌与商标归各自权利人所有。
 
 | 本地文件 | 上游文件（相对 icon/svg） |
