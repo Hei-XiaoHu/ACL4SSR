@@ -81,7 +81,9 @@ def subconverter_render(base: dict, ini: str, nodes: list[str]) -> dict:
             rest = rest[:-2]
             g |= {"url": url, "interval": int(opts[0]), "tolerance": int(opts[2])}
         for item in rest:
-            if item.startswith("[]"):
+            if item.startswith("!!icon="):
+                g["icon"] = item.removeprefix("!!icon=")
+            elif item.startswith("[]"):
                 g["proxies"].append(item[2:])
             else:
                 g["proxies"].extend(n for n in nodes if re.search(item, n))
@@ -104,6 +106,7 @@ def party_override(cfg: dict, ov: dict) -> dict:
 
 
 def assert_groups(cfg: dict, label: str):
+    assert [g["icon"] for g in cfg["proxy-groups"]] == [build.icon_url(g) for g in build.S["groups"]], label
     groups = {g["name"]: g["proxies"] for g in cfg["proxy-groups"]}
     if list(groups) != [g["name"] for g in build.S["groups"]]:
         sys.exit(f"[{label}] 策略组顺序/名称与 spec 不一致: {list(groups)}")
@@ -167,6 +170,7 @@ def main():
         assert listener["type"] == "socks" and listener["listen"] == "127.0.0.1" and listener["udp"]
         assert listener["port"] == port and listener["proxy"] == group["name"] == name
         assert group["type"] == "select" and group["proxies"][0] == default
+        assert group["icon"].endswith(f"/icons/{listener['name']}.svg")
         assert [p for p in group["proxies"] if p in NODES] == [p for p in NODES if p not in JUNK]
     print("✓ 策略组顺序 / 节点筛选 / 双 SOCKS 游戏专版")
 

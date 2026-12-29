@@ -14,7 +14,7 @@
 
 GitHub、Telegram 和共享验证码走默认代理。私网、必要直连例外及 mihomo 的 BT 进程固定 DIRECT。
 已知境外域名优先代理。其余流量命中中转地址 38.59.229.38 时固定直连，再匹配 cn-ip，最后 MATCH 默认代理。
-Xboard 模板引用仓库内自绘 SVG；subconverter 的 INI 组语法不携带图标，使用同名文字。测速需要至少一个有效节点。
+Xboard 和订阅转换共用[本仓库的 SVG 图标](../icons/)。INI 使用 [subconverter 的 `!!icon=` 扩展](https://github.com/asdlokj1qpi233/subconverter/blob/32d7b7be4ae3a7296cd2cd89c1c306c51ade5a84/src/config/binding.h#L213-L300)，其他版本的转换器不一定支持。测速需要至少一个有效节点。
 
 ## DNS
 

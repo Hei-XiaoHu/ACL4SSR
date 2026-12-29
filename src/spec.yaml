@@ -90,8 +90,8 @@ groups:
 
 # 仅 ProxiFyre 专版追加本机专用 SOCKS5 入口，普通订阅不开放。
 game_listeners:
-  - {name: game-cn, port: 7898, proxy: 国内游戏, proxies: *D}
-  - {name: game-global, port: 7899, proxy: 国外游戏, proxies: *P}
+  - {name: game-cn, port: 7898, proxy: 国内游戏, icon: game-cn, proxies: *D}
+  - {name: game-global, port: 7899, proxy: 国外游戏, icon: game-global, proxies: *P}
 
 # 首次命中生效；没有 to 的域名集合只用于 DNS。
 upstream:

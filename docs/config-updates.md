@@ -1,5 +1,9 @@
 # 配置更新记录
 
+## 2026-12-30 统一订阅图标
+
+Xboard 与三种 INI 共用 Qure 风格图标，游戏版另配两枚手绘入口图标。Sub-Web 使用现有转换器的 `!!icon=` 字段，无需额外覆写。刷新完整订阅后生效。
+
 ## 2026-12-29 统一分流、DNS 与规则命名（本地重构）
 
 - [v2fly #4537](https://github.com/v2fly/domain-list-community/pull/4537) 将 GitHub Actions 存储主机改为正则。域名数据不含正则，改从 GitHub 官方 /meta 补入精确主机，不扩展整个 Azure 后缀。

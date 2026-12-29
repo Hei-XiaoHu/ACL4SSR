@@ -147,6 +147,10 @@ def rules(target: str) -> list[str]:
 
 
 # ---------------------------------------------------------------- 策略组
+def icon_url(group: dict) -> str:
+    return f"{CDN}/{REPO}@master/icons/{group['icon']}.svg"
+
+
 def xboard_groups() -> list[dict]:
     """Xboard：/正则/i 为节点筛选；不含正则的组 Xboard 会自动追加全部节点，用 /^$/ 阻止。"""
     out = []
@@ -155,7 +159,7 @@ def xboard_groups() -> list[dict]:
         proxies = [f"/{NODES_RE}/i" if p == "$nodes" else p for p in g["proxies"]]
         if "$nodes" not in g["proxies"]:
             proxies.append("/^$/")  # 不匹配任何节点
-        d = {"name": g["name"], "type": typ, "icon": f"{CDN}/{REPO}@master/icons/{g['icon']}.svg"}
+        d = {"name": g["name"], "type": typ, "icon": icon_url(g)}
         if typ == "url-test":
             d |= {"url": S["test_url"], "interval": S["test_interval"], "tolerance": g.get("tolerance", 50), "lazy": True}
         d["proxies"] = proxies
@@ -167,10 +171,12 @@ def ini_groups(*, gaming: bool = False) -> list[str]:
     out = []
     groups = list(S["groups"])
     if gaming:
-        groups.extend({"name": g["proxy"], "proxies": g["proxies"]} for g in S["game_listeners"])
+        groups.extend({**g, "name": g["proxy"]} for g in S["game_listeners"])
     for g in groups:
         typ = g.get("type", "select")
         parts = [f"(?i){NODES_RE}" if p == "$nodes" else f"[]{p}" for p in g["proxies"]]
+        # asdlokj1qpi233/subconverter 的 !! 扩展字段；测速地址和时间参数仍放在最后。
+        parts.append(f"!!icon={icon_url(g)}")
         line = f"custom_proxy_group={g['name']}`{typ}`" + "`".join(parts)
         if typ == "url-test":
             line += f"`{S['test_url']}`{S['test_interval']},,{g.get('tolerance', 50)}"
@@ -409,7 +415,7 @@ def validate_spec() -> list[str]:
                 problems.append(f"策略组 {g['name']} 引用了不存在的成员: {p}")
     if S["dns_group"] not in groups:
         problems.append(f"dns_group 不是已定义的策略组: {S['dns_group']}")
-    for g in S["groups"]:
+    for g in [*S["groups"], *S["game_listeners"]]:
         if not (ROOT / "icons" / f"{g['icon']}.svg").is_file():
             problems.append(f"策略组缺少图标: {g['name']}")
     if not (isinstance(S["sets"][-1], dict) and "match" in S["sets"][-1]):

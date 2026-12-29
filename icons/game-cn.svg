@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+  <title>国内游戏</title>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0.22" y2="1">
+      <stop stop-color="#ff7850"/>
+      <stop offset="1" stop-color="#da1736"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#body)" d="M43 24C54 24 61 29 72 29S90 24 101 24C118 24 126 36 131 55L140 96C145 122 124 132 108 114L89 94H55L36 114C20 132-1 122 4 96L13 55C18 36 26 24 43 24Z"/>
+  <path d="M24 61H52M38 47V75" stroke="white" stroke-width="10" stroke-linecap="round"/>
+  <path fill="#ffe478" d="M99 35 106 51 124 53 110 65 114 83 99 74 83 83 87 65 73 53 91 51Z"/>
+</svg>
