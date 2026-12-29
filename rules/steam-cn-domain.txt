@@ -1,0 +1,8 @@
+# 2026-12-30：SteamCN 的国内服务，精确匹配，避免将 Steam CM 或共享 CDN 整体直连。
+# https://github.com/v2fly/domain-list-community/blob/master/data/steam （@cn）
+# https://github.com/ACL4SSR/ACL4SSR/blob/master/Clash/Ruleset/SteamCN.list
+csgo.wmsj.cn
+dota2.wmsj.cn
+gstore.val.manlaxy.com
+steampowered.com.8686c.com
+steamstatic.com.8686c.com

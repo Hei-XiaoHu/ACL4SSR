@@ -1,5 +1,11 @@
 # 配置更新记录
 
+## 2026-12-30 恢复 SteamCN 与 SharePoint 六个主机的默认直连（#6）
+
+- `steam-cn-domain` 在广告检查和游戏下载之后、Steam 平台之前匹配完美世界、数云科技与网宿的五个国内主机，走「国内直连」。不改变 Steam CM、国际商店或其他子域的分流。
+- 微软全球端点清单 ID 37 将 `spoprod-a.akamaihd.net` 列为 SharePoint 服务；仅该主机改随 Microsoft，不泛化 Akamai 后缀。
+- 新增规则集需刷新整份订阅。AI 新增域名已由上游覆盖，无需手动补充。
+
 ## 2026-12-30 新增 mihomo 海外版
 
 海外版默认代理与各业务组首选 DIRECT，保留广告拦截及节点测速。海外 DNS 策略改由独立 INI 和配套底包提供，移除 `Clash/override/overseas.yaml`。原用户请停用此覆写并重新转换海外版订阅。

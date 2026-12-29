@@ -88,6 +88,7 @@ dns:
     rule-set:ai-function-domain: ['https://1.1.1.1/dns-query#AI', 'https://8.8.8.8/dns-query#AI', 'tls://1.1.1.1#AI', 'tls://8.8.8.8#AI']
     rule-set:ai-domain: ['https://1.1.1.1/dns-query#AI', 'https://8.8.8.8/dns-query#AI', 'tls://1.1.1.1#AI', 'tls://8.8.8.8#AI']
     rule-set:game-download-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
+    rule-set:steam-cn-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
     rule-set:steam-domain: ['https://1.1.1.1/dns-query#游戏平台', 'https://8.8.8.8/dns-query#游戏平台', 'tls://1.1.1.1#游戏平台', 'tls://8.8.8.8#游戏平台']
     rule-set:youtube-domain: ['https://1.1.1.1/dns-query#YouTube', 'https://8.8.8.8/dns-query#YouTube', 'tls://1.1.1.1#YouTube', 'tls://8.8.8.8#YouTube']
     rule-set:netflix-domain: ['https://1.1.1.1/dns-query#Netflix', 'https://8.8.8.8/dns-query#Netflix', 'tls://1.1.1.1#Netflix', 'tls://8.8.8.8#Netflix']
@@ -181,6 +182,7 @@ rule-providers:
   anthropic-ip: {type: http, behavior: ipcidr, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/anthropic-ip.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/anthropic-ip.mrs'}
   game-download-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/game-download-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/game-download-domain.mrs'}
   game-download-regex: {type: http, behavior: classical, format: yaml, interval: 86400, path: ./ruleset/acl4ssr/mihomo/game-download-regex.yaml, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/game-download-regex.yaml'}
+  steam-cn-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/steam-cn-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/steam-cn-domain.mrs'}
   steam-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/steam-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/steam-domain.mrs'}
   youtube-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/youtube-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/youtube-domain.mrs'}
   netflix-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/netflix-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/netflix-domain.mrs'}
@@ -212,6 +214,7 @@ rules:
 - RULE-SET,anthropic-ip,AI,no-resolve
 - RULE-SET,game-download-domain,游戏下载
 - RULE-SET,game-download-regex,游戏下载
+- RULE-SET,steam-cn-domain,国内直连
 - RULE-SET,steam-domain,游戏平台
 - RULE-SET,youtube-domain,YouTube
 - RULE-SET,netflix-domain,Netflix

@@ -116,6 +116,7 @@ sets:
   # 下载先于平台；Steam CM 先于 games@cn。
   - {name: game-download-domain, to: 游戏下载, from: [geosite:category-game-platforms-download]}
   - {name: game-download-regex, to: 游戏下载, type: classical}
+  - {name: steam-cn-domain, to: 国内直连}
   - {name: steam-domain, to: 游戏平台, from: [geosite:steam]}
   - {name: youtube-domain, to: YouTube, from: [geosite:youtube]}
   - {name: netflix-domain, to: Netflix, from: [geosite:netflix]}
@@ -155,7 +156,7 @@ watch: ['geosite:category-game-platforms-download', 'geosite:category-ai-!cn']
 pin: {'geosite:anthropic': [ai-domain, adblock-domain]}
 
 # 默认直连的业务优先国内 CDN；境外业务由生成器按分流顺序绑定 DoH 出口。
-dns_china_sets: [direct-exception-domain, game-download-domain, bilibili-domain, apple-domain, direct-domain, microsoft-domain, cn-domain]
+dns_china_sets: [direct-exception-domain, game-download-domain, steam-cn-domain, bilibili-domain, apple-domain, direct-domain, microsoft-domain, cn-domain]
 # private-domain 已包含以下内网主机；保留 Fake-IP 例外，避免重复配置 system。
 dns_private_domains:
   - +.lan
