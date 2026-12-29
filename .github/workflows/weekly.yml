@@ -33,6 +33,8 @@ jobs:
 
       - name: 生成报告
         id: report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cd tools && python3 weekly_report.py --baseline-dir ../report-branch --out ../report-branch/report.md --github-output "$GITHUB_OUTPUT"
 
       - name: 写入运行摘要

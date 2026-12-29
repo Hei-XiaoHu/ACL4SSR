@@ -8,7 +8,7 @@
                                            .cache/ 下自动下载的最新正式版（linux/darwin amd64/arm64）
 
 步骤（与 .github/workflows/check.yml、rules.yml 一致）：
-  1 build.py --check       spec 自检 + 七份生成文件与 src/spec.yaml 一致
+  1 build.py --check       spec 自检、生成文件一致性与下载认证隔离
   2 overrides.test.js      本地 JavaScript 覆写（Node.js 18+）
   3 checks.render          Xboard / subconverter / 海外版渲染后 mihomo -t
   4 checks.routing         本地夹具：分流顺序、QUIC、广告、DNS 泄露
@@ -30,17 +30,15 @@ import time
 import urllib.request
 from pathlib import Path
 
+from github_api import make_request
+
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "tools"
 CACHE = ROOT / ".cache"
 
 
 def _api(url: str) -> dict:
-    headers = {"User-Agent": "ACL4SSR-verify", "Accept": "application/vnd.github+json"}
-    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as resp:
+    with urllib.request.urlopen(make_request(url, "ACL4SSR-verify"), timeout=30) as resp:
         return json.load(resp)
 
 
@@ -117,6 +115,7 @@ def main() -> int:
 
     py = sys.executable
     if step("spec 自检 + 生成文件一致", [py, "build.py", "--check"]):
+        step("GitHub API 认证隔离", [py, "-m", "unittest", "checks.test_github_api"])
         if not shutil.which("node"):
             sys.exit("本地覆写测试需要 Node.js 18 或更高版本")
         step("JavaScript 本地覆写", ["node", "--test", "checks/overrides.test.js"])

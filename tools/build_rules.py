@@ -31,6 +31,7 @@ from pathlib import Path
 import yaml
 
 import build
+from github_api import make_request
 
 GEO_RAW = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
 SHRINK_LIMIT = 0.7  # 新条目数低于上一版的 70% 视为上游异常
@@ -49,7 +50,7 @@ def source_url(src: str) -> tuple[str, str | None]:
 def _download(url: str) -> str:
     for attempt in range(1, 4):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "ACL4SSR-rules-builder"})
+            req = make_request(url, "ACL4SSR-rules-builder")
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return resp.read().decode("utf-8", "replace")
         except Exception as exc:  # noqa: BLE001 - 统一重试
