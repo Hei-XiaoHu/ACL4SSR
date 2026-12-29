@@ -1,6 +1,6 @@
 # 策略组图标
 
-SVG 原图保留在本目录，供旧订阅使用。新版订阅统一加载 `png/` 中的 256×256 透明 PNG，文件名附带 PNG 内容的 SHA-256 前 12 位。更新原图后运行 `python3 tools/build.py`，提交新 PNG、`png/manifest.json` 和生成的订阅模板。旧版 PNG 不自动删除。
+SVG 原图保留在本目录。mihomo 加载 `svg/` 中的矢量图，Stash 加载 `png/` 中的 256×256 透明 PNG。两种文件分别以自身内容的 SHA-256 前 12 位标识版本。更新原图后运行 `python3 tools/build.py`，提交新图标、`png/manifest.json` 和生成的订阅模板。历史图标不自动删除。
 
 首次生成或修改原图时需要 `rsvg-convert`（Debian/Ubuntu：`librsvg2-bin`，macOS：`librsvg`）。常规构建和 `--check` 直接核对已提交文件的哈希，无需安装渲染器。
 

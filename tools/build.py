@@ -160,7 +160,15 @@ def build_icons(check: bool) -> list[str]:
     changed = []
     for name in sorted({g["icon"] for g in S["groups"] + S["game_listeners"]}):
         svg = ROOT / "icons" / f"{name}.svg"
-        source = hashlib.sha256(svg.read_bytes()).hexdigest()
+        original = svg.read_bytes()
+        source = hashlib.sha256(original).hexdigest()
+        versioned = svg.parent / "svg" / f"{name}-{source[:12]}.svg"
+        if not versioned.is_file() or versioned.read_bytes() != original:
+            if check:
+                sys.exit(f"版本化 SVG 缺失或已变更：{name}，请运行 python3 tools/build.py")
+            versioned.parent.mkdir(exist_ok=True)
+            versioned.write_bytes(original)
+            changed.append(str(versioned.relative_to(ROOT)))
         entry = ICONS.get(name, {})
         digest = entry.get("png", "")
         path = PNG_DIR / f"{name}-{digest[:12]}.png"
@@ -178,18 +186,19 @@ def build_icons(check: bool) -> list[str]:
         path.write_bytes(data)
         ICONS[name] = {"svg": source, "png": digest}
         changed.append(str(path.relative_to(ROOT)))
-    if changed:
+    if any(path.endswith(".png") for path in changed):
         ICON_INDEX.write_text(json.dumps(ICONS, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         changed.append(str(ICON_INDEX.relative_to(ROOT)))
     return changed
 
 
-def icon_url(group: dict) -> str:
+def icon_url(group: dict, target: str) -> str:
     name = group["icon"]
-    return f"{CDN}/{REPO}@master/icons/png/{name}-{ICONS[name]['png'][:12]}.png"
+    ext = "svg" if target == "meta" else "png"
+    return f"{CDN}/{REPO}@master/icons/{ext}/{name}-{ICONS[name][ext][:12]}.{ext}"
 
 
-def xboard_groups() -> list[dict]:
+def xboard_groups(target: str) -> list[dict]:
     """Xboard：/正则/i 为节点筛选；不含正则的组 Xboard 会自动追加全部节点，用 /^$/ 阻止。"""
     out = []
     for g in S["groups"]:
@@ -197,7 +206,7 @@ def xboard_groups() -> list[dict]:
         proxies = [f"/{NODES_RE}/i" if p == "$nodes" else p for p in g["proxies"]]
         if "$nodes" not in g["proxies"]:
             proxies.append("/^$/")  # 不匹配任何节点
-        d = {"name": g["name"], "type": typ, "icon": icon_url(g)}
+        d = {"name": g["name"], "type": typ, "icon": icon_url(g, target)}
         if typ == "url-test":
             d |= {"url": S["test_url"], "interval": S["test_interval"], "tolerance": g.get("tolerance", 50), "lazy": True}
         d["proxies"] = proxies
@@ -205,7 +214,7 @@ def xboard_groups() -> list[dict]:
     return out
 
 
-def ini_groups(*, gaming: bool = False) -> list[str]:
+def ini_groups(target: str, *, gaming: bool = False) -> list[str]:
     out = []
     groups = list(S["groups"])
     if gaming:
@@ -214,7 +223,7 @@ def ini_groups(*, gaming: bool = False) -> list[str]:
         typ = g.get("type", "select")
         parts = [f"(?i){NODES_RE}" if p == "$nodes" else f"[]{p}" for p in g["proxies"]]
         # asdlokj1qpi233/subconverter 的 !! 扩展字段；测速地址和时间参数仍放在最后。
-        parts.append(f"!!icon={icon_url(g)}")
+        parts.append(f"!!icon={icon_url(g, target)}")
         line = f"custom_proxy_group={g['name']}`{typ}`" + "`".join(parts)
         if typ == "url-test":
             line += f"`{S['test_url']}`{S['test_interval']},,{g.get('tolerance', 50)}"
@@ -338,7 +347,7 @@ def full_config(target: str, *, with_groups: bool, final: bool) -> list[tuple[st
     sec.append(("", dns_yaml(dns)))
     if with_groups:
         sec.append(("节点由 Xboard 注入", "proxies: []\n"))
-        sec.append(("", _dump({"proxy-groups": xboard_groups()})))
+        sec.append(("", _dump({"proxy-groups": xboard_groups(target)})))
     sec.append(("", _dump({"rule-providers": providers(target)}, flow=True)))
     r = rules(target)
     if not final:
@@ -400,7 +409,7 @@ def ini(target: str, *, gaming: bool = False) -> str:
         "",
         f"ruleset={S['sets'][-1]['match']},[]FINAL",
         "",
-        *ini_groups(gaming=gaming),
+        *ini_groups(target, gaming=gaming),
         "",
         "enable_rule_generator=true",
         "overwrite_original_rules=false",

@@ -106,7 +106,11 @@ def party_override(cfg: dict, ov: dict) -> dict:
 
 
 def assert_groups(cfg: dict, label: str):
-    assert [g["icon"] for g in cfg["proxy-groups"]] == [build.icon_url(g) for g in build.S["groups"]], label
+    target = label.rsplit("-", 1)[1]
+    ext = {"meta": "svg", "stash": "png"}[target]
+    urls = [g["icon"] for g in cfg["proxy-groups"]]
+    assert urls == [build.icon_url(g, target) for g in build.S["groups"]], label
+    assert all(re.search(rf"/icons/{ext}/[^/]+-[0-9a-f]{{12}}\.{ext}$", url) for url in urls), label
     groups = {g["name"]: g["proxies"] for g in cfg["proxy-groups"]}
     if list(groups) != [g["name"] for g in build.S["groups"]]:
         sys.exit(f"[{label}] 策略组顺序/名称与 spec 不一致: {list(groups)}")
@@ -151,7 +155,6 @@ def main():
     assert_groups(sub, "subconverter-meta")
     stash_base = yaml.safe_load(build.base("stash"))
     assert_groups(subconverter_render(stash_base, build.ini("stash"), NODES), "subconverter-stash")
-    assert all(g["icon"].endswith(".png") for g in xb["proxy-groups"])
     assert xb["mixed-port"] == 7897 and not {"port", "socks-port"} & xb.keys()
     assert not xb["ipv6"] and xb["ntp"]["enable"] and not xb["ntp"]["write-to-system"]
     assert xb["proxy-groups"][1]["proxies"] == [p for p in NODES if p not in JUNK]
@@ -170,7 +173,7 @@ def main():
         assert listener["type"] == "socks" and listener["listen"] == "127.0.0.1" and listener["udp"]
         assert listener["port"] == port and listener["proxy"] == group["name"] == name
         assert group["type"] == "select" and group["proxies"][0] == default
-        assert re.search(rf"/icons/png/{listener['name']}-[0-9a-f]{{12}}\.png$", group["icon"])
+        assert re.search(rf"/icons/svg/{listener['name']}-[0-9a-f]{{12}}\.svg$", group["icon"])
         assert [p for p in group["proxies"] if p in NODES] == [p for p in NODES if p not in JUNK]
     print("✓ 策略组顺序 / 节点筛选 / 双 SOCKS 游戏专版")
 

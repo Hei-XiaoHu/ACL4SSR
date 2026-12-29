@@ -16,7 +16,7 @@
 
 - **订阅转换**：将对应 INI 的链接填入「远程配置」。转换器会自动加载[配套底包](Clash/customBaseConfigs/)，无需单独导入。
 - **Xboard 部署**：`clash`、`clashmeta` 使用 mihomo 模板，`stash` 使用 Stash 模板。详见 [Xboard 部署说明](xboard/README.md)。
-- **策略组图标**：Xboard 和支持 `!!icon=` 的 [subconverter](https://github.com/asdlokj1qpi233/subconverter) 共用 [256×256 透明 PNG](icons/)。图标更新后请刷新整份订阅。
+- **策略组图标**：Xboard 和支持 `!!icon=` 的 [subconverter](https://github.com/asdlokj1qpi233/subconverter) 按客户端输出[图标](icons/)：mihomo 使用 SVG，Stash 使用 256×256 透明 PNG。图标更新后请刷新整份订阅。
 - **本机代理**：mihomo 使用混合端口 `7897`，支持 HTTP 和 SOCKS5。请检查客户端是否另行覆盖端口或 DNS。
 
 ## 游戏专版
