@@ -10,7 +10,7 @@
 步骤（与 .github/workflows/check.yml、rules.yml 一致）：
   1 build.py --check       spec 自检 + 七份生成文件与 src/spec.yaml 一致
   2 overrides.test.js      本地 JavaScript 覆写（Node.js 18+）
-  3 checks.render          Xboard / subconverter / 国外覆写渲染后 mihomo -t
+  3 checks.render          Xboard / subconverter / 海外版渲染后 mihomo -t
   4 checks.routing         本地夹具：分流顺序、QUIC、广告、DNS 泄露
   5 build_rules.py         试构建规则集，同时检查上游冲突和条目骤减（联网）
   6 checks.rules           用刚构建的规则集验证关键域名分流

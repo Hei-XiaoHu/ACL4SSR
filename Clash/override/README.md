@@ -1,12 +1,6 @@
 # 客户端覆写
 
-## 国外模式
-
-适用于海外网络中的 Clash Party。标准版使用国内 DNS 解析代理节点和部分直连服务；国外模式改用 Cloudflare 和 Google 的 DoH / DoT，保留内网系统解析及各业务组的 DNS 出口，不使用校园网专用 DNS。
-
-1. 关闭客户端的「控制 DNS 设置」。
-2. 在「覆写 → 导入远程链接」中添加 [overseas.yaml](https://testingcf.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/Clash/override/overseas.yaml)。
-3. 在订阅的「编辑信息」中启用覆写。此文件使用 Clash Party 的 `dns!` 替换语法，不是完整订阅。
+原海外 DNS 覆写已改为 [mihomo 海外版远程配置](../../README.md#配置选择)。切换后请停用旧覆写。
 
 ## 指定节点
 

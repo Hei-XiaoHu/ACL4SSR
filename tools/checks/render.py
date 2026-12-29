@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """用真实 mihomo 内核校验生成的配置。
 
-模拟 Xboard / subconverter / Clash Party 覆写的渲染过程，把节点注入模板后执行 `mihomo -t`，
+模拟 Xboard / subconverter的渲染过程，把节点注入模板后执行 `mihomo -t`，
 并断言节点筛选（排除信息/倍率节点）和游戏专版端口。
 
 用法：cd tools && python3 -m checks.render [mihomo 可执行文件路径]
@@ -92,19 +92,6 @@ def subconverter_render(base: dict, ini: str, nodes: list[str]) -> dict:
     return cfg
 
 
-# ---------------------------------------------------------------- Clash Party 覆写
-def party_override(cfg: dict, ov: dict) -> dict:
-    cfg = copy.deepcopy(cfg)
-    for k, v in ov.items():
-        if k.startswith("+"):
-            cfg[k[1:]] = v + cfg.get(k[1:], [])
-        elif k.endswith("!"):
-            cfg[k[:-1]] = v
-        else:
-            cfg[k] = v
-    return cfg
-
-
 def assert_groups(cfg: dict, label: str):
     target = label.rsplit("-", 1)[1]
     ext = {"meta": "svg", "stash": "png"}[target]
@@ -146,7 +133,7 @@ def main():
     stash_tpl = yaml.safe_load(build.xboard("stash"))
     base = yaml.safe_load(build.base("meta"))
     ini = build.ini("meta")
-    ov = yaml.safe_load(build.overseas())
+
 
     xb = xboard_render(meta_tpl, NODES)
     assert_groups(xb, "xboard-meta")
@@ -182,8 +169,11 @@ def main():
         mihomo_test(exe, game, "subconverter-game", tmp)
         mihomo_test(exe, xb, "xboard-meta", tmp)
         mihomo_test(exe, sub, "subconverter-meta", tmp)
-        mihomo_test(exe, party_override(sub, ov), "subconverter-meta+overseas", tmp)
-        mihomo_test(exe, party_override(xb, ov), "xboard-meta+overseas", tmp)
+        overseas_ini = build.ini("meta", overseas=True)
+        assert overseas_ini.endswith("/" + build.OVERSEAS_BASE + "\n")
+        overseas = subconverter_render(yaml.safe_load(build.base("meta", overseas=True)), overseas_ini, NODES)
+        assert overseas == {**sub, "dns": build.meta_dns(overseas=True)}
+        mihomo_test(exe, overseas, "subconverter-overseas", tmp)
         # 测速组只接受真实节点；全过滤的订阅须由订阅端拒绝，不能静默改为 DIRECT。
         for cfg in (xboard_render(meta_tpl, sorted(JUNK)), subconverter_render(base, ini, sorted(JUNK)),
                     subconverter_render(base, ini, [])):

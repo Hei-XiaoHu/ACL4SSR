@@ -114,7 +114,7 @@ def assert_outputs():
     essential = build.local_rows("ai-function-domain")
     assert set(essential) == {"api.statsig.com", "statsigapi.net", "featuregates.org", "featureassets.org", "assetsconfigcdn.org"}
     assert "+.claude.app" in build.local_rows("ai-domain")
-    print("✓ mihomo / Stash / 国外覆写 DNS、STUN、白名单、Claude 与游戏优先级、中转及默认代理兜底", flush=True)
+    print("✓ mihomo / Stash / 海外版 DNS、STUN、白名单、Claude 与游戏优先级、中转及默认代理兜底", flush=True)
 
 
 def check_connections(cases, socks_port, await_line):

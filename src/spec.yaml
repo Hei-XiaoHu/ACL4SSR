@@ -143,7 +143,7 @@ sets:
   - {name: cn-ip, to: 国内直连, type: ip, from: [geoip:cn]}
   - {match: 默认代理}
 
-# 国外覆写：只替换 DNS，保留内网系统解析。
+# 海外版：只替换 DNS，保留内网系统解析。
 overseas:
   dns_bootstrap: [1.1.1.1, 8.8.8.8]
   dns: [https://1.1.1.1/dns-query, https://8.8.8.8/dns-query, tls://1.1.1.1, tls://8.8.8.8]
@@ -179,7 +179,7 @@ dns_system_domains:
   - localhost.work.weixin.qq.com
 
 # 校园认证：公共 DNS 可能先返回 NXDOMAIN，不能交给 system 并发查询。
-# 校内 DNS 拒绝校外查询，只列认证主机。国外覆写保留 Fake-IP 例外，不使用校内 DNS。
+# 校内 DNS 拒绝校外查询，只列认证主机。海外版保留 Fake-IP 例外，不使用校内 DNS。
 dns_campus:
   # 郑州大学：202.196.64.1 解析出 172.16.x；同为系统 DNS 的 10.10.8.8 返回 NXDOMAIN（2026-11-07 校内实测）
   - servers: [202.196.64.1]

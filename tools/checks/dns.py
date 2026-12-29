@@ -140,10 +140,8 @@ def assert_dns_config():
     assert not any(key.startswith("geosite:") for key in stash_policy), stash_policy
     for host in ("+.claude.ai", "+.anthropic.com", "+.steamserver.net", "challenges.cloudflare.com"):
         assert host not in stash_policy, host
-    # 国外覆写：不含任何国内服务器；只替换 DNS，不改规则
-    ov = yaml.safe_load(build.overseas())
-    assert list(ov) == ["dns!"], list(ov)
-    od = ov["dns!"]
+    # 海外版直接在底包中替换 DNS。
+    od = yaml.safe_load(build.base("meta", overseas=True))["dns"]
     for key in ("default-nameserver", "nameserver", "proxy-server-nameserver", "direct-nameserver"):
         assert not _has_china(od[key]), (key, od[key])
     # 只有上游和解析策略可以变化，监听、缓存、Fake-IP 等必须沿用主配置。

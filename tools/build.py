@@ -266,7 +266,7 @@ def meta_sniffer() -> dict:
 
 
 def meta_dns(*, overseas: bool = False) -> dict:
-    # 国外模式只保留内网策略，节点和直连域名也改用境外解析。
+    # 海外版保留内网和业务策略，节点和直连域名也改用境外解析。
     source = S["overseas"] if overseas else S
     remote = source["dns"] if overseas else S["dns_remote"]
     direct = remote if overseas else S["dns_china"]
@@ -314,7 +314,7 @@ def _dump(obj, flow=False) -> str:
     )
 
 
-def dns_yaml(dns: dict, key: str = "dns") -> str:
+def dns_yaml(dns: dict) -> str:
     # 策略的短列表用行内格式，较长的 Fake-IP 例外放在最后。
     settings = dns.copy()
     policy = settings.pop("nameserver-policy")
@@ -322,7 +322,7 @@ def dns_yaml(dns: dict, key: str = "dns") -> str:
     body = _dump(settings)
     body += "\n" + _dump({"nameserver-policy": policy}, flow=True)
     body += "\n# 以下域名返回真实 IP，不改变分流去向。\n" + _dump({"fake-ip-filter": filters})
-    return f"{key}:\n" + indent(body, "  ")
+    return "dns:\n" + indent(body, "  ")
 
 
 def _comment(lines: list[str], mark="#") -> str:
@@ -339,8 +339,8 @@ def yaml_doc(header: list[str], *sections: tuple[str, str]) -> str:
     return out
 
 
-def full_config(target: str, *, with_groups: bool, final: bool) -> list[tuple[str, str]]:
-    gen, dns = (meta_general(), meta_dns()) if target == "meta" else (stash_general(), stash_dns())
+def full_config(target: str, *, with_groups: bool, final: bool, overseas: bool = False) -> list[tuple[str, str]]:
+    gen, dns = (meta_general(), meta_dns(overseas=overseas)) if target == "meta" else (stash_general(), stash_dns())
     sec = [("", _dump(gen))]
     if target == "meta":
         sec.append(("从 HTTP、TLS 或 QUIC 握手识别域名，用于分流。", _dump(meta_sniffer())))
@@ -383,12 +383,16 @@ def xboard(target: str) -> str:
 
 GAME_INI = "ACL4SSR_Online_Full_AdblockPlus_Game.ini"
 GAME_BASE = "dns_enhanced_game.yml"
+OVERSEAS_INI = "ACL4SSR_Online_Full_AdblockPlus_Overseas.ini"
+OVERSEAS_BASE = "dns_enhanced_overseas.yml"
 
 
-def base(target: str, *, gaming: bool = False) -> str:
+def base(target: str, *, gaming: bool = False, overseas: bool = False) -> str:
+    ini_name = OVERSEAS_INI if overseas else GAME_INI if gaming else INI_NAME[target]
+    notes = ["海外版：按业务组使用 Cloudflare / Google DNS，内网走系统解析，不使用校园 DNS。"] if overseas else HDR[target]
     hdr = [f"subconverter · {LABEL[target]} 底包", GENERATED,
-           f"配套的 {GAME_INI if gaming else INI_NAME[target]} 提供策略组和最后的 MATCH 规则。", *HDR[target]]
-    sections = full_config(target, with_groups=False, final=False)
+           f"配套的 {ini_name} 提供策略组和最后的 MATCH 规则。", *notes]
+    sections = full_config(target, with_groups=False, final=False, overseas=overseas)
     if gaming:
         listeners = [
             {"name": g["name"], "type": "socks", "listen": "127.0.0.1",
@@ -399,8 +403,8 @@ def base(target: str, *, gaming: bool = False) -> str:
     return yaml_doc(hdr, *sections)
 
 
-def ini(target: str, *, gaming: bool = False) -> str:
-    base_name = GAME_BASE if gaming else BASE_NAME[target]
+def ini(target: str, *, gaming: bool = False, overseas: bool = False) -> str:
+    base_name = OVERSEAS_BASE if overseas else GAME_BASE if gaming else BASE_NAME[target]
     lines = [
         "[custom]",
         f"; ACL4SSR · {LABEL[target]} 策略组与 FINAL 兜底",
@@ -420,16 +424,6 @@ def ini(target: str, *, gaming: bool = False) -> str:
     return "\n".join(lines) + "\n"
 
 
-def overseas() -> str:
-    hdr = [
-        "Clash Party · 国外模式（海外电脑）", GENERATED,
-        "关闭「控制 DNS 设置」，在订阅的「编辑信息」中启用此覆写。",
-        "dns! 整段替换 DNS，保留原有分流规则和策略组。",
-        f"按业务组查询，默认出口为 {DNS_GROUP}，节点和直连域名用 Cloudflare / Google，内网用系统 DNS。",
-    ]
-    return yaml_doc(hdr, ("", dns_yaml(meta_dns(overseas=True), "dns!")))
-
-
 def outputs():
     for target in TARGETS:
         yield f"Clash/config/{INI_NAME[target]}", ini(target)
@@ -437,7 +431,8 @@ def outputs():
         yield f"xboard/{XBOARD_NAME[target]}", xboard(target)
     yield f"Clash/config/{GAME_INI}", ini("meta", gaming=True)
     yield f"Clash/customBaseConfigs/{GAME_BASE}", base("meta", gaming=True)
-    yield "Clash/override/overseas.yaml", overseas()
+    yield f"Clash/config/{OVERSEAS_INI}", ini("meta", overseas=True)
+    yield f"Clash/customBaseConfigs/{OVERSEAS_BASE}", base("meta", overseas=True)
 
 
 def validate_spec() -> list[str]:

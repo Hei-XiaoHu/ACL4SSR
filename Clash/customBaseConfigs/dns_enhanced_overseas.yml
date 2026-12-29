@@ -1,0 +1,232 @@
+# subconverter · mihomo 底包
+# 由 tools/build.py 根据 src/spec.yaml 生成，请勿手改。
+# 配套的 ACL4SSR_Online_Full_AdblockPlus_Overseas.ini 提供策略组和最后的 MATCH 规则。
+# 海外版：按业务组使用 Cloudflare / Google DNS，内网走系统解析，不使用校园 DNS。
+
+mixed-port: 7897
+ipv6: false
+ntp:
+  enable: true
+  write-to-system: false
+  server: ntp.aliyun.com
+  port: 123
+  interval: 360
+allow-lan: false
+mode: rule
+log-level: warning
+find-process-mode: always
+tcp-concurrent: true
+unified-delay: true
+external-controller: 127.0.0.1:9090
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+# 从 HTTP、TLS 或 QUIC 握手识别域名，用于分流。
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports:
+      - 80
+      - 8080-8880
+    TLS:
+      ports:
+      - 443
+      - 8443
+    QUIC:
+      ports:
+      - 443
+      - 8443
+  skip-domain:
+  - +.push.apple.com
+  - Mijia Cloud
+  - dlg.io.mi.com
+
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  prefer-h3: false
+  respect-rules: true
+  use-hosts: true
+  use-system-hosts: true
+  cache-algorithm: arc
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: blacklist
+  direct-nameserver-follow-policy: true
+  default-nameserver:
+  - 1.1.1.1
+  - 8.8.8.8
+  nameserver:
+  - https://1.1.1.1/dns-query#默认代理
+  - https://8.8.8.8/dns-query#默认代理
+  - tls://1.1.1.1#默认代理
+  - tls://8.8.8.8#默认代理
+  proxy-server-nameserver:
+  - https://1.1.1.1/dns-query
+  - https://8.8.8.8/dns-query
+  - tls://1.1.1.1
+  - tls://8.8.8.8
+  direct-nameserver:
+  - https://1.1.1.1/dns-query
+  - https://8.8.8.8/dns-query
+  - tls://1.1.1.1
+  - tls://8.8.8.8
+
+  nameserver-policy:
+    rule-set:private-domain: [system]
+    localhost.ptlogin2.qq.com: [system]
+    localhost.sec.qq.com: [system]
+    localhost.work.weixin.qq.com: [system]
+    rule-set:direct-exception-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
+    rule-set:captcha-domain: ['https://1.1.1.1/dns-query#默认代理', 'https://8.8.8.8/dns-query#默认代理', 'tls://1.1.1.1#默认代理', 'tls://8.8.8.8#默认代理']
+    rule-set:ai-function-domain: ['https://1.1.1.1/dns-query#AI', 'https://8.8.8.8/dns-query#AI', 'tls://1.1.1.1#AI', 'tls://8.8.8.8#AI']
+    rule-set:ai-domain: ['https://1.1.1.1/dns-query#AI', 'https://8.8.8.8/dns-query#AI', 'tls://1.1.1.1#AI', 'tls://8.8.8.8#AI']
+    rule-set:game-download-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
+    rule-set:steam-domain: ['https://1.1.1.1/dns-query#游戏平台', 'https://8.8.8.8/dns-query#游戏平台', 'tls://1.1.1.1#游戏平台', 'tls://8.8.8.8#游戏平台']
+    rule-set:youtube-domain: ['https://1.1.1.1/dns-query#YouTube', 'https://8.8.8.8/dns-query#YouTube', 'tls://1.1.1.1#YouTube', 'tls://8.8.8.8#YouTube']
+    rule-set:netflix-domain: ['https://1.1.1.1/dns-query#Netflix', 'https://8.8.8.8/dns-query#Netflix', 'tls://1.1.1.1#Netflix', 'tls://8.8.8.8#Netflix']
+    rule-set:bilibili-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
+    rule-set:tiktok-domain: ['https://1.1.1.1/dns-query#TikTok', 'https://8.8.8.8/dns-query#TikTok', 'tls://1.1.1.1#TikTok', 'tls://8.8.8.8#TikTok']
+    rule-set:github-domain: ['https://1.1.1.1/dns-query#默认代理', 'https://8.8.8.8/dns-query#默认代理', 'tls://1.1.1.1#默认代理', 'tls://8.8.8.8#默认代理']
+    rule-set:telegram-domain: ['https://1.1.1.1/dns-query#默认代理', 'https://8.8.8.8/dns-query#默认代理', 'tls://1.1.1.1#默认代理', 'tls://8.8.8.8#默认代理']
+    +.azurewebsites.net: ['https://1.1.1.1/dns-query#默认代理', 'https://8.8.8.8/dns-query#默认代理', 'tls://1.1.1.1#默认代理', 'tls://8.8.8.8#默认代理']
+    rule-set:apple-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
+    rule-set:direct-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
+    rule-set:google-domain: ['https://1.1.1.1/dns-query#Google', 'https://8.8.8.8/dns-query#Google', 'tls://1.1.1.1#Google', 'tls://8.8.8.8#Google']
+    rule-set:microsoft-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
+    rule-set:game-platform-domain: ['https://1.1.1.1/dns-query#游戏平台', 'https://8.8.8.8/dns-query#游戏平台', 'tls://1.1.1.1#游戏平台', 'tls://8.8.8.8#游戏平台']
+    rule-set:global-domain: ['https://1.1.1.1/dns-query#默认代理', 'https://8.8.8.8/dns-query#默认代理', 'tls://1.1.1.1#默认代理', 'tls://8.8.8.8#默认代理']
+    rule-set:cn-domain: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query', 'tls://1.1.1.1', 'tls://8.8.8.8']
+
+  # 以下域名返回真实 IP，不改变分流去向。
+  fake-ip-filter:
+  - +.lan
+  - +.local
+  - +.localdomain
+  - +.localhost
+  - +.home.arpa
+  - +.internal
+  - +.ts.net
+  - +.tplinkwifi.net
+  - +.tendawifi.com
+  - +.router.ctc
+  - asusrouter.com
+  - router.asus.com
+  - routerlogin.com
+  - tplogin.cn
+  - miwifi.com
+  - localhost.ptlogin2.qq.com
+  - localhost.sec.qq.com
+  - localhost.work.weixin.qq.com
+  - portal1.zzu.edu.cn
+  - portal2.zzu.edu.cn
+  - portal3.zzu.edu.cn
+  - portal4.zzu.edu.cn
+  - +.msftconnecttest.com
+  - +.msftncsi.com
+  - time.*.com
+  - time.asia.apple.com
+  - time.euro.apple.com
+  - time-ios.apple.com
+  - time-macos.apple.com
+  - time.nist.gov
+  - time1.cloud.tencent.com
+  - +.time.edu.cn
+  - ntp.*.com
+  - +.ntp.org
+  - +.ntp.org.cn
+  - ntp.ntsc.ac.cn
+  - ntp.neu.edu.cn
+  - ntp.tuna.tsinghua.edu.cn
+  - +.stun.*.*
+  - +.stun.*.*.*
+  - +.stun.*.*.*.*
+  - +.stun.*.*.*.*.*
+  - '*.n.n.srv.nintendo.net'
+  - +.stun.playstation.net
+  - xbox.*.*.microsoft.com
+  - '*.*.xboxlive.com'
+  - ntp1.aliyun.com
+  - ntp2.aliyun.com
+  - ntp3.aliyun.com
+  - ntp4.aliyun.com
+  - ntp5.aliyun.com
+  - ntp6.aliyun.com
+  - ntp7.aliyun.com
+  - ntp1.tencent.com
+  - ntp2.tencent.com
+  - ntp3.tencent.com
+  - ntp4.tencent.com
+  - ntp5.tencent.com
+  - time1.google.com
+  - time2.google.com
+  - time3.google.com
+  - time4.google.com
+
+rule-providers:
+  private-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/private-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/private-domain.mrs'}
+  private-ip: {type: http, behavior: ipcidr, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/private-ip.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/private-ip.mrs'}
+  bt-process: {type: http, behavior: classical, format: yaml, interval: 86400, path: ./ruleset/acl4ssr/mihomo/bt-process.yaml, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/bt-process.yaml'}
+  direct-exception-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/direct-exception-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/direct-exception-domain.mrs'}
+  captcha-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/captcha-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/captcha-domain.mrs'}
+  ai-function-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/ai-function-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/ai-function-domain.mrs'}
+  adblock-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/adblock-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/adblock-domain.mrs'}
+  ai-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/ai-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/ai-domain.mrs'}
+  anthropic-ip: {type: http, behavior: ipcidr, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/anthropic-ip.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/anthropic-ip.mrs'}
+  game-download-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/game-download-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/game-download-domain.mrs'}
+  game-download-regex: {type: http, behavior: classical, format: yaml, interval: 86400, path: ./ruleset/acl4ssr/mihomo/game-download-regex.yaml, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/game-download-regex.yaml'}
+  steam-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/steam-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/steam-domain.mrs'}
+  youtube-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/youtube-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/youtube-domain.mrs'}
+  netflix-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/netflix-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/netflix-domain.mrs'}
+  netflix-ip: {type: http, behavior: ipcidr, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/netflix-ip.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/netflix-ip.mrs'}
+  bilibili-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/bilibili-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/bilibili-domain.mrs'}
+  tiktok-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/tiktok-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/tiktok-domain.mrs'}
+  github-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/github-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/github-domain.mrs'}
+  telegram-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/telegram-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/telegram-domain.mrs'}
+  telegram-ip: {type: http, behavior: ipcidr, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/telegram-ip.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/telegram-ip.mrs'}
+  apple-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/apple-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/apple-domain.mrs'}
+  direct-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/direct-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/direct-domain.mrs'}
+  google-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/google-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/google-domain.mrs'}
+  microsoft-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/microsoft-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/microsoft-domain.mrs'}
+  game-platform-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/game-platform-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/game-platform-domain.mrs'}
+  global-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/global-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/global-domain.mrs'}
+  cn-domain: {type: http, behavior: domain, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/cn-domain.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/cn-domain.mrs'}
+  relay-ip: {type: http, behavior: ipcidr, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/relay-ip.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/relay-ip.mrs'}
+  cn-ip: {type: http, behavior: ipcidr, format: mrs, interval: 86400, path: ./ruleset/acl4ssr/mihomo/cn-ip.mrs, url: 'https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@rules/mihomo/cn-ip.mrs'}
+
+rules:
+- RULE-SET,private-domain,DIRECT
+- RULE-SET,private-ip,DIRECT,no-resolve
+- RULE-SET,bt-process,DIRECT
+- RULE-SET,direct-exception-domain,DIRECT
+- RULE-SET,captcha-domain,默认代理
+- RULE-SET,ai-function-domain,AI
+- RULE-SET,adblock-domain,AdBlock
+- RULE-SET,ai-domain,AI
+- RULE-SET,anthropic-ip,AI,no-resolve
+- RULE-SET,game-download-domain,游戏下载
+- RULE-SET,game-download-regex,游戏下载
+- RULE-SET,steam-domain,游戏平台
+- RULE-SET,youtube-domain,YouTube
+- RULE-SET,netflix-domain,Netflix
+- RULE-SET,netflix-ip,Netflix,no-resolve
+- RULE-SET,bilibili-domain,Bilibili
+- RULE-SET,tiktok-domain,TikTok
+- RULE-SET,github-domain,默认代理
+- RULE-SET,telegram-domain,默认代理
+- RULE-SET,telegram-ip,默认代理,no-resolve
+- DOMAIN-SUFFIX,azurewebsites.net,默认代理
+- RULE-SET,apple-domain,Apple
+- RULE-SET,direct-domain,国内直连
+- RULE-SET,google-domain,Google
+- RULE-SET,microsoft-domain,Microsoft
+- RULE-SET,game-platform-domain,游戏平台
+- RULE-SET,global-domain,默认代理
+- RULE-SET,relay-ip,DIRECT
+- RULE-SET,cn-ip,国内直连
