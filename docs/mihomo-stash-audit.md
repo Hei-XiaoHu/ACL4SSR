@@ -1,10 +1,12 @@
 # mihomo / Stash 配置逐项审查
 
-本报告审查 `src/spec.yaml`、七份生成输出、三个补充规则文件、生成器、校验器和 CI。配置输出已完整读取；重复生成的策略组成员逐一核对后，以源文件行号汇总，避免把相同结论重复七次。远程规则列表进行了实际下载、格式检查和关键域名匹配检查；并未人工逐条审阅远程列表的几十万条规则。
+> **修改前的审计快照**：行号、问题和条数均对应初始版本，上游列表会更新。现行行为请查阅[策略组与分流](routing.md)、[QUIC](routing.md#quic) 和 [Claude 分流](claude-routing.md)。
 
-这是**修改前的审计快照**，以下行号、问题和条数对应初始版本；上游列表会更新。已实施的修复及当前验证结果见 [修复结果](config-updates.md)，Claude 分类依据见 [Claude 分流](claude-routing.md)。
+[优先处理的问题](#优先处理的问题) · [逐条检查分流规则](#分流规则逐条检查) · [建议实施顺序](#建议实施顺序) · [2026 年修复记录](updates/2026.md) · [最新更新](config-updates.md)
 
-**验证结果**
+审查范围包括 `src/spec.yaml`、七份生成输出、三个补充规则文件、生成器、校验器和 CI。七份配置均已完整读取，重复的策略组成员逐一核对后按源文件行号汇总。远程规则列表已实际下载，检查了格式和关键域名匹配情况，未人工逐条审阅几十万条规则。
+
+## 验证结果
 
 - `python3 tools/build.py --check`：通过，七份输出与源文件一致。
 - mihomo v1.19.32：`xboard-meta`、`subconverter-meta` 及二者的国外覆写组合，四项 `mihomo -t` 均通过。
@@ -15,7 +17,7 @@
 - 未在真实 Stash、Clash Party、CMFA 上导入和抓包；Stash 结论以官方文档和配置静态分析为依据。
 - Xboard/subconverter 校验脚本使用 Python 模拟。额外对照了上游 PHP/C++ 实现，发现模拟没有覆盖的行为差异。
 
-**优先处理的问题**
+## 优先处理的问题
 
 | 编号 | 优先级 | 位置 | 结论与建议 |
 |---|---|---|---|
@@ -33,11 +35,11 @@
 | F12 | 低 | `tools/build.py:169`、`README.md:36` | Xboard 明确输出 lazy:true，INI 输出没有显式 lazy 参数。subconverter 支持独立 Lazy 配置，但本仓库的 INI 文本没有表达它。应核实目标转换器/内核默认值；“所有入口均显式保证 lazy”超出了当前证据。 |
 | F13 | 中 | `src/spec.yaml:173`、`:193` | 国外覆写把局域网规则设为 DIRECT，却没有保留 private -> system DNS policy；原来的直连解析器和 policy 被整段替换。海外局域网/企业 DNS 名仍可能失效。建议国外 DNS 段也保留 LAN/system 例外。 |
 
-**需要保留的正确设计**
+## 需要保留的正确设计
 
 AI 在微软/Bing 之前、GitHub 在微软之前、extra-proxy 在 OneDrive 之前，顺序都正确。mihomo 采用 MRS、Stash 采用更小的广告集合，方向合理。IP 规则集使用 no-resolve、cn-ip/GEOIP 放在尾部、MATCH 最后，也有明确性能价值。修改时应保留这些性质。
 
-**全局参数与嗅探逐项检查**
+## 全局参数与嗅探逐项检查
 
 这些参数的源头在 `tools/build.py`，并非 `src/spec.yaml`。README 的“只改 spec”对 DNS、嗅探和全局参数并不成立；建议把它们也迁入 spec，或准确说明需要修改生成器。
 
@@ -68,7 +70,7 @@ AI 在微软/Bing 之前、GitHub 在微软之前、extra-proxy 在 OneDrive 之
 | build.py:241 | Stash 顶层 ipv6:false | 意图明确；具体处理还受 iOS Network Extension 和客户端开关影响。 |
 | build.py:242 | Stash profile 两项 | 属 Clash 风格兼容字段；未用真实 Stash 验证其持久化效果，不应只凭 YAML 能解析就认定生效。 |
 
-**DNS 每个字段检查**
+## DNS 每个字段检查
 
 | 源位置 | 字段 | 检查结论 |
 |---|---|---|
@@ -100,7 +102,7 @@ AI 在微软/Bing 之前、GitHub 在微软之前、extra-proxy 在 OneDrive 之
 
 Stash 当前官方文档把 `proxy-server-nameserver` 标为 iOS/tvOS3.6+、macOS4.3+；不能为了“与 mihomo 相同”直接向面向3.4.0的模板增加这个字段。若决定提升最低版本，可以增加独立节点解析链路。官方文档同时已出现 inline provider，可用于很小的自定义列表，但也有版本门槛。
 
-**fake-IP 例外逐条检查**
+## fake-IP 例外逐条检查
 
 | spec 行 | 条目 | 结论 |
 |---|---|---|
@@ -122,7 +124,7 @@ Stash 当前官方文档把 `proxy-server-nameserver` 标为 iOS/tvOS3.6+、macO
 
 private provider 覆盖 `.localdomain`、routerlogin.com、tplogin.cn、miwifi.com、`.ts.net` 等更多局域网名称，目前 fake-IP 例外只是子集。mihomo 可评估 rule-set 类型的 fake-IP-filter，Stash 则按明确后缀/域名补齐；不能假设两个客户端支持同样的过滤语法。
 
-**策略组逐行检查**
+## 策略组逐行检查
 
 | spec 行 | 组 | 结论 |
 |---|---|---|
@@ -163,7 +165,7 @@ private provider 覆盖 `.localdomain`、routerlogin.com、tplogin.cn、miwifi.c
 | 18 | test_url | Cloudflare204适合基本测试；能访问此 URL 不代表 AI/媒体服务可用。 |
 | 19 | test_interval | 600秒合理；没有移动端测量结果可证明“最优”。 |
 
-**每个 provider 检查**
+## 每个 provider 检查
 
 所有 provider 的 `type:http`、`interval:86400`、独立 `path` 和 URL 展开均检查过，无同一客户端内部路径冲突。mihomo 与 Stash 使用不同扩展名缓存 domain/ipcidr 列表；共享的 classical 缓存内容相同。格式以实际内容为准，`.txt` 文件中可以合法使用 YAML `payload`。
 
@@ -213,7 +215,7 @@ private provider 覆盖 `.localdomain`、routerlogin.com、tplogin.cn、miwifi.c
 
 Stash 为内存减少规则量是合理方向，但“11万行一定装不下”缺少实机峰值内存证据。其 DNS 又用了内置 geosite:cn，应测量内置索引和provider同时加载的开销，不能只用文本行数推断内存。与 mihomo 分流不完全一致，是当前设计的真实取舍。
 
-**分流规则逐条检查**
+## 分流规则逐条检查
 
 | spec 行 | 规则 | 结论 |
 |---|---|---|
@@ -259,7 +261,7 @@ Stash 为内存减少规则量是合理方向，但“11万行一定装不下”
 | 168 | MATCH | 正确，尾部兜底。 |
 | build.py:101 | Stash DoH IP两条前置规则 | 正确实现指定DNS出站；也覆盖目标为这些IP的非DNS连接及其他端口。建议准确描述为DoH端点IP绑定，不称完全等价于mihomo #组。 |
 
-**三个补充文件逐条检查**
+## 三个补充文件逐条检查
 
 | 文件/行 | 规则 | 结论 |
 |---|---|---|
@@ -273,7 +275,7 @@ Stash 为内存减少规则量是合理方向，但“11万行一定装不下”
 | extra-ai.txt:10 | DOMAIN,sydney.bing.com | 当前命中Bing，AI优先规则正确。 |
 | extra-ai.txt:12 | DOMAIN,client-api.arkoselabs.com | 用同组出口有价值，但共享验证码服务不只用于ChatGPT；跨服务固定代理是取舍。单个域名不能保证全部登录链路出口一致。 |
 
-**两份 INI 与国外覆写逐项检查**
+## 两份 INI 与国外覆写逐项检查
 
 INI两个客户端的结构一致，区别只在底包与注释；每个custom_proxy_group已按上面的策略组逐项核对。
 
@@ -303,7 +305,7 @@ INI两个客户端的结构一致，区别只在底包与注释；每个custom_p
 | overseas.yaml:10 | +rules | 插入最前面的设计正确；Clash Party实际合并语义仍需客户端验证。 |
 | overseas.yaml:20 | dns! | 整段替换符合设计；必须关闭客户端“控制DNS设置”。 |
 
-**生成器、校验器和文档的改进**
+## 生成器、校验器和文档的改进
 
 1. `render_rules()` 对缺失provider无条件跳过，当前用于跨客户端裁剪合理，但拼错provider也会被静默删掉。建议区分“另一客户端专有”与“源头未定义”，后者报错。
 2. `rules()` 只检查RULE-SET引用，没检查全部策略目标、重复组名、组循环和DNS的#组引用。真实内核可发现部分错误，但在生成阶段报出源头问题更易维护。
@@ -319,11 +321,11 @@ INI两个客户端的结构一致，区别只在底包与注释；每个custom_p
 12. “QUIC走代理时拒绝”“国内目标不受影响”“Stash完全等价#组”“所有url-test均lazy”的注释需按最终实现修正。
 13. “no-resolve只匹配本来就是IP的连接”应修正为“不为此规则额外触发域名解析；若元数据已有真实IP仍能匹配”。
 
-**建议实施顺序**
+## 建议实施顺序
 
 先修局域网DNS、Stash通配符过滤和空地区组行为；随后确定QUIC与DNS隐私/解析策略，补DNS例外；再收窄UnBan、清理PlayStation重复和完善真实渲染边界验证。广告列表合并、进一步减少策略组和调整测速频率应在观察内存、耗电和误杀后进行。
 
-**可复核的外部依据**
+## 可复核的外部依据
 
 - [mihomo v1.19.32](https://github.com/MetaCubeX/mihomo/tree/v1.19.32)：`adapter/outbound/direct.go` 的独立DIRECT解析、`dns/resolver.go` 的DirectFollowPolicy、`rules/provider/rule_set.go` 的no-resolve、`adapter/outboundgroup/urltest.go` 的选择行为、`main.go` 的`-t`分支。
 - [Stash DNS](https://stash.wiki/features/dns-server)：follow-rule、system policy、节点解析、协议/版本门槛。

@@ -1,17 +1,25 @@
 # 本地规则与发布
 
-先按[维护流程](maintenance.md)查当前去向，再选文件。[`src/spec.yaml`](../src/spec.yaml) 的 `sets` 从上到下匹配，**先命中的规则生效**。一个集合可以同时包含同名本地文件和多个上游列表。
+[首页](../README.md) · [分流说明](routing.md) · [维护流程](maintenance.md) · [更新记录](config-updates.md)
+
+| 要做什么 | 从哪里开始 |
+|---|---|
+| 单个网站走错了 | [先核对命中结果](maintenance.md#2-用最新数据预览)，再选[本地文件](#本地规则文件) |
+| 规则已改，客户端没变化 | 看[构建与发布](#构建与发布)是否成功，再核对[缓存版本](#生效延迟) |
+| 跟踪上游新增或删除 | 查看[每周报告](#每周报告) |
+
+[`src/spec.yaml`](../src/spec.yaml) 的 `sets` 从上到下匹配，**先命中的规则生效**。一个集合可以同时包含同名本地文件和多个上游列表。
 
 ## 本地规则文件
 
-[规则目录](../rules)内文件名与 spec 的集合名相同，扩展名为 .txt。每行一条，# 开头为注释。
+[规则目录](../rules)内文件名与 spec 的集合名相同，扩展名为 `.txt`。每行一条，`#` 开头为注释。
 
 | 类型 | 格式 | 示例集合 |
 |---|---|---|
-| 域名 | 精确主机或 +. 后缀 | direct-exception-domain、captcha-domain、ai-function-domain、ai-domain、adblock-domain |
+| 域名 | `example.org` 只匹配本身；`+.example.org` 也匹配子域 | direct-exception-domain、captcha-domain、ai-function-domain、ai-domain、adblock-domain |
 | IP | CIDR | anthropic-ip、relay-ip |
-| 进程 | process: 后接小写进程名 | bt-process（仅 mihomo） |
-| 正则 | regex: 后接完整域名表达式 | game-download-regex |
+| 进程 | `process:` 后接小写进程名 | bt-process（仅 mihomo） |
+| 正则 | `regex:` 后接完整域名表达式 | game-download-regex |
 
 游戏内容域名进 game-download-domain，Steam CM 进 steam-domain。国际 Azure 托管后缀在 spec 中内联，其他特殊直连服务进 direct-domain。各组优先级见[分流说明](routing.md)。
 
