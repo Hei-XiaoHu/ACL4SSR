@@ -129,8 +129,30 @@ def providers(target: str) -> dict:
     return out
 
 
-def rules(target: str) -> list[str]:
+def rules(target: str, *, overseas: bool = False) -> list[str]:
     out = []
+    # 紧贴原业务规则，避免全局 UDP 拦截抢在私网、直连、游戏等规则之前。
+    ports = "/".join(map(str, S["quic_udp_ports"]))
+    transport = "PROTOCOL,QUIC" if target == "stash" else f"DST-PORT,{ports}"
+    exemptions = [
+        f"(RULE-SET,{item['name']})" for item in S["sets"]
+        if item.get("to") in S["quic_exempt_groups"] and has_provider(item["name"], target)
+    ]
+    exemptions.extend(f"(DOMAIN-SUFFIX,{suffix})" for suffix in S["quic_voice_suffixes"])
+
+    def route(condition: str, to: str, suffix: str = "") -> None:
+        if not overseas and to in S["quic_proxy_groups"]:
+            if condition != "MATCH":
+                # 不给 IP 集合额外触发 DNS。游戏和语音可能也命中通用服务域名。
+                guard = f"(NETWORK,udp),({transport}),({condition}{suffix})"
+                if target == "meta":
+                    guard += f",(NOT,((OR,({','.join(exemptions)}))))"
+                out.append(f"AND,({guard}),REJECT")
+            elif target == "stash":
+                # 只有能识别协议时才拦截兜底，不能将裸 IP 的游戏 UDP 视作 QUIC。
+                out.append("AND,((NETWORK,udp),(PROTOCOL,QUIC)),REJECT")
+        out.append(f"{condition},{to}{suffix}")
+
     if target == "stash":
         # Stash 用 follow-rule + DoH 端点 IP 规则指定出站（该 IP 的其他流量也受影响）
         for u in S["dns_remote"]:
@@ -138,14 +160,14 @@ def rules(target: str) -> list[str]:
             out.append(f"IP-CIDR,{ip}/32,{DNS_GROUP},no-resolve")
     for item in S["sets"]:
         if "match" in item:
-            out.append(f"MATCH,{item['match']}")
+            route("MATCH", item["match"])
         elif "suffix" in item:
-            out.append(f"DOMAIN-SUFFIX,{item['suffix']},{item['to']}")
+            route(f"DOMAIN-SUFFIX,{item['suffix']}", item["to"])
         elif item.get("to"):
             name, to = item["name"], item["to"]
             ip_suffix = ",no-resolve" if item.get("no_resolve") and set_type(name) == "ip" else ""
             if has_provider(name, target):
-                out.append(f"RULE-SET,{name},{to}{ip_suffix}")
+                route(f"RULE-SET,{name}", to, ip_suffix)
     return out
 
 
@@ -352,7 +374,7 @@ def full_config(target: str, *, with_groups: bool, final: bool, overseas: bool =
         sec.append(("节点由 Xboard 注入", "proxies: []\n"))
         sec.append(("", _dump({"proxy-groups": xboard_groups(target)})))
     sec.append(("", _dump({"rule-providers": providers(target)}, flow=True)))
-    r = rules(target)
+    r = rules(target, overseas=overseas)
     if not final:
         r = [x for x in r if not x.startswith("MATCH,")]  # FINAL 由 ini 生成
     sec.append(("", _dump({"rules": r})))
@@ -453,6 +475,11 @@ def validate_spec() -> list[str]:
         if path.suffix != ".txt" or path.stem not in SETS:
             problems.append(f"rules/{path.name} 没有同名集合，不会被使用（检查文件名或 src/spec.yaml 的 sets）")
     groups = [g["name"] for g in S["groups"]]
+    for key in ("quic_proxy_groups", "quic_exempt_groups"):
+        if not set(S[key]) <= set(groups):
+            problems.append(f"{key} 引用了不存在的策略组")
+    if set(S["quic_proxy_groups"]) & set(S["quic_exempt_groups"]):
+        problems.append("QUIC 拦截组和豁免组不能重叠")
     targets = set(groups) | {"DIRECT", "REJECT"}
     for g in S["groups"]:
         for p in g["proxies"]:

@@ -6,7 +6,7 @@
 
 失败条件：
   1. Claude / AI 相关本地域名被 geosite:cn 收录：本地解析（UDP、fake-ip-filter、IP 规则）会改用国内 DNS，
-     QUIC 规则会把它当国内放行。
+     可能与预期的代理解析策略不符。
   2. 任一本地条目（rules/*.txt）被排在前面、去向不同的集合整体截走（Stash 的规则是 mihomo 的子集，只需查一遍）：
      这条本地规则永远不会生效。最常见的是广告源收录了 AI / 直连补充条目——
      确属必需的端点应挪进排在广告前的 ai-function-domain.txt（AI）或 direct-exception-domain.txt（直连）。

@@ -1,4 +1,7 @@
 # category-game-platforms-download 按主机收录，下面补齐遗漏的 CDN。商店和登录仍走平台组。
+# Epic 启动器分块下载，仅匹配日志中的 CloudFront 主机（2026-12-31）。
+# https://github.com/uklans/cache-domains/pull/295
+egs-cloudfront-chunks.epicgamescdn.com
 # Steam 内容/下载 CDN：上游只列 cacheN-xxx，新编号（如 cache10-hkg1）会漏到 Steam
 +.steamcontent.com
 # Steam 创意工坊/用户内容，以及 Steam 中国（蒸汽平台）下载；上游 games@cn 有，但不在 geosite:cn

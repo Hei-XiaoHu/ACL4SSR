@@ -94,19 +94,34 @@ def assert_outputs():
                               ("apple-domain", "direct-domain"), ("bilibili-domain", "direct-domain"), ("game-download-domain", "steam-domain"),
                               ("youtube-domain", "google-domain"), ("ai-domain", "google-domain"), ("ai-domain", "microsoft-domain"), ("github-domain", "microsoft-domain")):
             assert order.index(before) < order.index(after), (target, before, after)
-        assert not any("DST-PORT,443" in r or "PROTOCOL,QUIC" in r for r in rules)
+        guards = [r for r in rules if r.startswith("AND,")]
+        transport = "DST-PORT,443/8443" if target == "meta" else "PROTOCOL,QUIC"
+        assert guards and all(r.startswith(f"AND,((NETWORK,udp),({transport})") and r.endswith(",REJECT") for r in guards)
+        for i, rule in enumerate(rules):
+            if not rule.startswith(("RULE-SET,", "DOMAIN-SUFFIX,")):
+                continue
+            kind, value, group, *opts = rule.split(",")
+            guarded = i > 0 and rules[i-1] in guards
+            assert guarded == (group in build.S["quic_proxy_groups"]), rule
+            if guarded:
+                condition = ",".join([kind, value, *opts])
+                assert f"({condition})" in rules[i-1], rule
         assert rules.index("DOMAIN-SUFFIX,azurewebsites.net,默认代理") < rules.index("RULE-SET,microsoft-domain,Microsoft")
-        assert rules[-3:] == ["RULE-SET,relay-ip,DIRECT", "RULE-SET,cn-ip,国内直连", "MATCH,默认代理"]
+        tail = ["RULE-SET,relay-ip,DIRECT", "RULE-SET,cn-ip,国内直连"]
+        if target == "stash":
+            tail.append("AND,((NETWORK,udp),(PROTOCOL,QUIC)),REJECT")
+        tail.append("MATCH,默认代理")
+        assert rules[-len(tail):] == tail
     # BT 进程直连：只出现在 mihomo，排在广告之前，固定 DIRECT；Stash 没有进程规则
     meta_rules, stash_rules = build.rules("meta"), build.rules("stash")
     assert meta_rules.index("RULE-SET,bt-process,DIRECT") < meta_rules.index("RULE-SET,adblock-domain,AdBlock")
     assert not any(",bt-process," in r for r in stash_rules) and "bt-process" not in build.providers("stash")
     assert build.providers("meta")["bt-process"]["behavior"] == "classical"
-    # Stash：规则与 mihomo 逐条相同，只差 DoH 端点 IP 绑定和 bt 进程规则；规则集下载同一份文件
+    # 两端业务顺序相同；QUIC 条件、DoH 端点绑定和 BT 进程规则分别校验。
     dns_pins = [r for r in stash_rules if r.startswith("IP-CIDR,") and r.endswith(f",{build.DNS_GROUP},no-resolve")]
     assert len(dns_pins) == len(build.S["dns_remote"]) and stash_rules[:len(dns_pins)] == dns_pins
-    expect = [r for r in meta_rules if ",bt-process," not in r]
-    assert stash_rules[len(dns_pins):] == expect, "Stash 规则与 mihomo 不一致"
+    expect = [r for r in meta_rules if ",bt-process," not in r and not r.startswith("AND,")]
+    assert [r for r in stash_rules[len(dns_pins):] if not r.startswith("AND,")] == expect
     assert not any("GEOSITE" in r or "GEOIP" in r for r in stash_rules)
     meta_prov, stash_prov = build.providers("meta"), build.providers("stash")
     assert set(stash_prov) == set(meta_prov) - {"bt-process"}
@@ -142,7 +157,7 @@ def check_connections(cases, socks_port, await_line):
                               and from_port(line, source_port)
                               and destination in line
                               and "match " in line, retry=retry)
-            if expected_rule in ("DomainSuffix", "Match"):
+            if expected_rule in ("DomainSuffix", "Match", "AND"):
                 matched = bool(re.search(rf"match {expected_rule}(?:[/ ()]|$)", line))
             else:
                 matched = f"match RuleSet({expected_rule})" in line or f"match RuleSet/{expected_rule}" in line

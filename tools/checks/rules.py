@@ -47,6 +47,8 @@ CASES = [
     ("cache10-hkg1.steamcontent.com", 443, "game-download-domain", "游戏下载"),
     ("steampipe.akamaized.net", 443, "game-download-domain", "游戏下载"),
     ("download.epicgames.com", 443, "game-download-domain", "游戏下载"),
+    ("egs-cloudfront-chunks.epicgamescdn.com", 443, "game-download-domain", "游戏下载"),
+    ("cloudflare.epicgamescdn.com", 443, "game-download-domain", "游戏下载"),
     ("epicgames-download1.akamaized.net", 443, "game-download-domain", "游戏下载"),
     ("lvlt.cdn.ea.com", 443, "game-download-domain", "游戏下载"),
     ("origin-a.akamaihd.net", 443, "game-download-domain", "游戏下载"),
@@ -64,6 +66,8 @@ CASES = [
     ("store.steampowered.com", 443, "steam-domain", "游戏平台"),
     ("steamcommunity.com", 443, "steam-domain", "游戏平台"),
     ("store.epicgames.com", 443, "game-platform-domain", "游戏平台"),
+    ("api.epicgames.dev", 443, "game-platform-domain", "游戏平台"),
+    ("account-public-service-prod03.ol.epicgames.com", 443, "game-platform-domain", "游戏平台"),
     ("www.ea.com", 443, "game-platform-domain", "游戏平台"),
     # 各服务组
     ("www.bilibili.com", 443, "bilibili-domain", "Bilibili"),

@@ -72,6 +72,13 @@ lists:
   proxy_first: &P [默认代理, 自动选择, $nodes, DIRECT, REJECT]
   direct_first: &D [DIRECT, 默认代理, 自动选择, $nodes, REJECT]
 
+# 仅在这些默认代理业务命中时限制 QUIC。游戏与默认直连组不在此列。
+quic_proxy_groups: [默认代理, AI, Google, YouTube, Netflix, TikTok]
+quic_udp_ports: [443, 8443]
+# 防止 mihomo 将游戏或语音的非 QUIC UDP 误判为网页请求。
+quic_exempt_groups: [游戏平台, 游戏下载]
+quic_voice_suffixes: [discord.media]
+
 groups:
   - {name: 默认代理, icon: proxy, proxies: [自动选择, $nodes, DIRECT, REJECT]}
   - {name: 自动选择, icon: auto, type: url-test, proxies: [$nodes], tolerance: 50}
@@ -144,7 +151,7 @@ sets:
   - {name: cn-ip, to: 国内直连, type: ip, from: [geoip:cn]}
   - {match: 默认代理}
 
-# 海外版：只替换 DNS，保留内网系统解析。
+# 海外版：默认直连，不拦 QUIC；替换 DNS，保留内网系统解析。
 overseas:
   dns_bootstrap: [1.1.1.1, 8.8.8.8]
   dns: [https://1.1.1.1/dns-query, https://8.8.8.8/dns-query, tls://1.1.1.1, tls://8.8.8.8]

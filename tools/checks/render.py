@@ -174,6 +174,7 @@ def main():
         overseas = subconverter_render(yaml.safe_load(build.base("meta", overseas=True)), overseas_ini, NODES)
         expected = copy.deepcopy(sub)
         expected["dns"] = build.meta_dns(overseas=True)
+        expected["rules"] = [r for r in sub["rules"] if not r.startswith("AND,((NETWORK,udp),")]
         for group in expected["proxy-groups"]:
             if group["type"] == "select" and group["name"] != "AdBlock":
                 group["proxies"].remove("DIRECT")
