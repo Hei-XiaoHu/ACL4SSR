@@ -26,6 +26,7 @@ from .runtime import address, free_port, from_port, log_reader, recv_exact, stop
 CASES = [
     ("relay-audit.heixiaohu.de", 443, "relay-ip", "DIRECT"),
     ("38.59.229.38", 443, "relay-ip", "DIRECT"),
+    ("152.175.8.6", 443, "relay-ip", "DIRECT"),
     ("www.tiktok.com", 443, "tiktok-domain", "TikTok"),
     ("api.statsig.com", 443, "ai-function-domain", "AI"),
     ("events.statsigapi.net", 443, "adblock-domain", "AdBlock"),

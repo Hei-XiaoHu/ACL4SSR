@@ -66,6 +66,7 @@ def connection_cases():
         ("tcp", "api.siftscience.com", 443, "adblock-domain", "AdBlock"),
         ("tcp", "relay-audit.heixiaohu.de", 443, "relay-ip", "_audit_direct"),
         ("tcp", "38.59.229.38", 443, "relay-ip", "_audit_direct"),
+        ("tcp", "152.175.8.6", 443, "relay-ip", "_audit_direct"),
     ]
     for host in [
         "claude.ai", "www.claude.ai", "audit-subdomain.claude.ai", "downloads.claude.ai",
