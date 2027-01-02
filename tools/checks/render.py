@@ -29,6 +29,9 @@ NODES = [
     "剩余流量：100 GB", "套餐到期：2027-01-01", "🇭🇰 香港 IPLC 倍率3",
 ]
 JUNK = {"剩余流量：100 GB", "套餐到期：2027-01-01", "🇭🇰 香港 IPLC 倍率3"}
+INFO = ["📋 订阅信息｜公告：德国节点维护", "订阅信息｜可用：100 GiB", "订阅信息｜有效至：2099-12-15"]
+NODES.extend(INFO)
+JUNK.update(INFO)
 NODE_GROUPS = [g["name"] for g in build.S["groups"] if "$nodes" in g["proxies"]]
 NO_NODE_GROUPS = [g["name"] for g in build.S["groups"] if "$nodes" not in g["proxies"]]
 
@@ -96,10 +99,14 @@ def assert_groups(cfg: dict, label: str):
     target = label.rsplit("-", 1)[1]
     ext = {"meta": "svg", "stash": "png"}[target]
     urls = [g["icon"] for g in cfg["proxy-groups"]]
-    assert urls == [build.icon_url(g, target) for g in build.S["groups"]], label
+    expected = build.S["groups"]
+    if label.startswith("subconverter-"):
+        expected = [build.S["subscription_info"], *expected]
+        assert cfg["proxy-groups"][0]["proxies"] == ["剩余流量：100 GB", "套餐到期：2027-01-01", *INFO]
+    assert urls == [build.icon_url(g, target) for g in expected], label
     assert all(re.search(rf"/icons/{ext}/[^/]+-[0-9a-f]{{12}}\.{ext}$", url) for url in urls), label
     groups = {g["name"]: g["proxies"] for g in cfg["proxy-groups"]}
-    if list(groups) != [g["name"] for g in build.S["groups"]]:
+    if list(groups) != [g["name"] for g in expected]:
         sys.exit(f"[{label}] 策略组顺序/名称与 spec 不一致: {list(groups)}")
     want = [n for n in NODES if n not in JUNK]
     for name in NODE_GROUPS:
@@ -176,7 +183,7 @@ def main():
         expected["dns"] = build.meta_dns(overseas=True)
         expected["rules"] = [r for r in sub["rules"] if not r.startswith("AND,((NETWORK,udp),")]
         for group in expected["proxy-groups"]:
-            if group["type"] == "select" and group["name"] != "AdBlock":
+            if group["type"] == "select" and group["name"] not in ("AdBlock", "订阅信息"):
                 group["proxies"].remove("DIRECT")
                 group["proxies"].insert(0, "DIRECT")
         assert overseas == expected

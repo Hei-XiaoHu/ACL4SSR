@@ -180,7 +180,7 @@ ICONS = json.loads(ICON_INDEX.read_text(encoding="utf-8")) if ICON_INDEX.exists(
 def build_icons(check: bool) -> list[str]:
     # 只转换变更的原图，避免不同平台渲染器版本导致无关图标的地址变化。
     changed = []
-    for name in sorted({g["icon"] for g in S["groups"] + S["game_listeners"]}):
+    for name in sorted({g["icon"] for g in S["groups"] + S["game_listeners"] + [S["subscription_info"]]}):
         svg = ROOT / "icons" / f"{name}.svg"
         original = svg.read_bytes()
         source = hashlib.sha256(original).hexdigest()
@@ -237,7 +237,9 @@ def xboard_groups(target: str) -> list[dict]:
 
 
 def ini_groups(target: str, *, gaming: bool = False, overseas: bool = False) -> list[str]:
-    out = []
+    # 只展示信息，不作为任何分流规则的目标；允许转换器添加 Emoji 前缀。
+    info = S["subscription_info"]
+    out = [f"custom_proxy_group={info['name']}`select`({info['match']})`!!icon={icon_url(info, target)}"]
     groups = list(S["groups"])
     if gaming:
         groups.extend({**g, "name": g["proxy"]} for g in S["game_listeners"])

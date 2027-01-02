@@ -178,7 +178,7 @@ proxy-groups:
   icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/svg/proxy-b77950e9f1ba.svg
   proxies:
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - DIRECT
   - REJECT
 - name: 自动选择
@@ -189,14 +189,14 @@ proxy-groups:
   tolerance: 50
   lazy: true
   proxies:
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
 - name: AI
   type: select
   icon: https://fastly.jsdelivr.net/gh/Hei-XiaoHu/ACL4SSR@master/icons/svg/ai-d2df1abfbc3f.svg
   proxies:
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - DIRECT
   - REJECT
 - name: Google
@@ -205,7 +205,7 @@ proxy-groups:
   proxies:
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - DIRECT
   - REJECT
 - name: Microsoft
@@ -215,7 +215,7 @@ proxy-groups:
   - DIRECT
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - REJECT
 - name: Apple
   type: select
@@ -224,7 +224,7 @@ proxy-groups:
   - DIRECT
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - REJECT
 - name: YouTube
   type: select
@@ -232,7 +232,7 @@ proxy-groups:
   proxies:
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - DIRECT
   - REJECT
 - name: Netflix
@@ -241,7 +241,7 @@ proxy-groups:
   proxies:
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - DIRECT
   - REJECT
 - name: Bilibili
@@ -251,7 +251,7 @@ proxy-groups:
   - DIRECT
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - REJECT
 - name: TikTok
   type: select
@@ -259,7 +259,7 @@ proxy-groups:
   proxies:
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - DIRECT
   - REJECT
 - name: 游戏平台
@@ -268,7 +268,7 @@ proxy-groups:
   proxies:
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - DIRECT
   - REJECT
 - name: 游戏下载
@@ -278,7 +278,7 @@ proxy-groups:
   - DIRECT
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - REJECT
 - name: 国内直连
   type: select
@@ -287,7 +287,7 @@ proxy-groups:
   - DIRECT
   - 默认代理
   - 自动选择
-  - /^(?!.*(剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
+  - /^(?!.*(订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率)).*/i
   - REJECT
 - name: AdBlock
   type: select
