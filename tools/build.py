@@ -240,7 +240,7 @@ def ini_groups(target: str, *, gaming: bool = False, overseas: bool = False) -> 
     # 只展示信息，不作为任何分流规则的目标；允许转换器添加 Emoji 前缀。
     info = S["subscription_info"]
     marker = info["marker"]
-    out = [f"custom_proxy_group={info['name']}`select`({marker}|{info['match']})`!!icon={icon_url(info, target)}"]
+    out = []
     node_re = NODES_RE.replace("订阅信息｜", f"{marker}|订阅信息｜")
     groups = list(S["groups"])
     if gaming:
@@ -257,6 +257,8 @@ def ini_groups(target: str, *, gaming: bool = False, overseas: bool = False) -> 
         if typ == "url-test":
             line += f"`{S['test_url']}`{S['test_interval']},,{g.get('tolerance', 50)}"
         out.append(line)
+        if g["name"] == info["after"]:
+            out.append(f"custom_proxy_group={info['name']}`select`({marker}|{info['match']})`!!icon={icon_url(info, target)}")
     return out
 
 

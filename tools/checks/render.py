@@ -101,8 +101,8 @@ def assert_groups(cfg: dict, label: str):
     urls = [g["icon"] for g in cfg["proxy-groups"]]
     expected = build.S["groups"]
     if label.startswith("subconverter-"):
-        expected = [build.S["subscription_info"], *expected]
-        assert cfg["proxy-groups"][0]["proxies"] == ["剩余流量：100 GB", "套餐到期：2027-01-01", *INFO]
+        expected = [expected[0], build.S["subscription_info"], *expected[1:]]
+        assert cfg["proxy-groups"][1]["proxies"] == ["剩余流量：100 GB", "套餐到期：2027-01-01", *INFO]
     assert urls == [build.icon_url(g, target) for g in expected], label
     assert all(re.search(rf"/icons/{ext}/[^/]+-[0-9a-f]{{12}}\.{ext}$", url) for url in urls), label
     groups = {g["name"]: g["proxies"] for g in cfg["proxy-groups"]}
@@ -153,8 +153,9 @@ def main():
                "📊 " + marker + "本月已用：5 GB", marker + "流量额度：1 PiB"]
     for variant in (ini, build.ini("meta", gaming=True), build.ini("meta", overseas=True), build.ini("stash")):
         rendered = subconverter_render(base, variant, [*renamed, "德国 S+"])["proxy-groups"]
-        assert rendered[0]["proxies"] == renamed
-        assert not any(set(g["proxies"]) & set(renamed) for g in rendered[1:])
+        assert [g["name"] for g in rendered[:3]] == ["默认代理", "订阅信息", "自动选择"]
+        assert rendered[1]["proxies"] == renamed
+        assert not any(set(g["proxies"]) & set(renamed) for g in rendered if g["name"] != "订阅信息")
     stash_base = yaml.safe_load(build.base("stash"))
     assert_groups(subconverter_render(stash_base, build.ini("stash"), NODES), "subconverter-stash")
     assert xb["mixed-port"] == 7897 and not {"port", "socks-port"} & xb.keys()

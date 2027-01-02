@@ -67,6 +67,7 @@ clients:
 node_exclude: 订阅信息｜|剩余|到期|过期|官网|套餐|流量|重置|倍率
 subscription_info:
   name: 订阅信息
+  after: 默认代理
   icon: info
   match: '订阅信息｜|剩余流量：|套餐到期：|距离下次重置剩余：'
   # 转换后使用不可见分隔符隔离信息，关闭 Emoji 时仍能识别公告。
