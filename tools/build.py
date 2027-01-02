@@ -239,7 +239,9 @@ def xboard_groups(target: str) -> list[dict]:
 def ini_groups(target: str, *, gaming: bool = False, overseas: bool = False) -> list[str]:
     # 只展示信息，不作为任何分流规则的目标；允许转换器添加 Emoji 前缀。
     info = S["subscription_info"]
-    out = [f"custom_proxy_group={info['name']}`select`({info['match']})`!!icon={icon_url(info, target)}"]
+    marker = info["marker"]
+    out = [f"custom_proxy_group={info['name']}`select`({marker}|{info['match']})`!!icon={icon_url(info, target)}"]
+    node_re = NODES_RE.replace("订阅信息｜", f"{marker}|订阅信息｜")
     groups = list(S["groups"])
     if gaming:
         groups.extend({**g, "name": g["proxy"]} for g in S["game_listeners"])
@@ -248,7 +250,7 @@ def ini_groups(target: str, *, gaming: bool = False, overseas: bool = False) -> 
         proxies = g["proxies"]
         if overseas and typ == "select" and "$nodes" in proxies:
             proxies = ["DIRECT", *(p for p in proxies if p != "DIRECT")]
-        parts = [f"(?i){NODES_RE}" if p == "$nodes" else f"[]{p}" for p in proxies]
+        parts = [f"(?i){node_re}" if p == "$nodes" else f"[]{p}" for p in proxies]
         # asdlokj1qpi233/subconverter 的 !! 扩展字段；测速地址和时间参数仍放在最后。
         parts.append(f"!!icon={icon_url(g, target)}")
         line = f"custom_proxy_group={g['name']}`{typ}`" + "`".join(parts)
@@ -432,11 +434,21 @@ def base(target: str, *, gaming: bool = False, overseas: bool = False) -> str:
 
 def ini(target: str, *, gaming: bool = False, overseas: bool = False) -> str:
     base_name = OVERSEAS_BASE if overseas else GAME_BASE if gaming else BASE_NAME[target]
+    info = S["subscription_info"]
+    marker = info["marker"]
+    # 先重命名，再由专属图标规则抢在默认的国家和流量识别规则之前匹配。
+    display = [f"rename=^订阅信息｜{src}@{marker}{label}" for src, label, _ in info["fields"]]
+    display.extend(dict.fromkeys(
+        f"emoji=^{marker}{label},{emoji}" for _, label, emoji in info["fields"] if label
+    ))
+    display.extend([f"emoji=^{marker},📢", "emoji=!!import:snippets/emoji.txt"])
     lines = [
         "[custom]",
         f"; ACL4SSR · {LABEL[target]} 策略组与 FINAL 兜底",
         f"; {GENERATED}",
         f"; 分流规则和 DNS 由底包 {base_name} 提供。",
+        "",
+        *display,
         "",
         f"ruleset={S['sets'][-1]['match']},[]FINAL",
         "",

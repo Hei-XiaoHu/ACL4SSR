@@ -147,6 +147,14 @@ def main():
     assert_groups(xboard_render(stash_tpl, NODES), "xboard-stash")
     sub = subconverter_render(base, ini, NODES)
     assert_groups(sub, "subconverter-meta")
+    # 模拟完成重命名后的信息节点，保证有无 Emoji 均不进入自动选择或业务组。
+    marker = build.S["subscription_info"]["marker"]
+    renamed = [marker + "德国节点流量耗尽，15 日恢复", "📅 " + marker + "有效期限：2099-12-15",
+               "📊 " + marker + "本月已用：5 GB", marker + "流量额度：1 PiB"]
+    for variant in (ini, build.ini("meta", gaming=True), build.ini("meta", overseas=True), build.ini("stash")):
+        rendered = subconverter_render(base, variant, [*renamed, "德国 S+"])["proxy-groups"]
+        assert rendered[0]["proxies"] == renamed
+        assert not any(set(g["proxies"]) & set(renamed) for g in rendered[1:])
     stash_base = yaml.safe_load(build.base("stash"))
     assert_groups(subconverter_render(stash_base, build.ini("stash"), NODES), "subconverter-stash")
     assert xb["mixed-port"] == 7897 and not {"port", "socks-port"} & xb.keys()
